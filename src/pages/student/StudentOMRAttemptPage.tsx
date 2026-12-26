@@ -3,9 +3,11 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Timer, ArrowLeft, Send, Loader2, AlertCircle } from 'lucide-react';
 import { db } from '../../firebase';
-import { doc, getDoc, addDoc, collection, serverTimestamp, query, where, documentId, getDocs } from 'firebase/firestore';
+import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
 import type { OMRSection, OMRTest } from '../../types/omr.types';
+import { loadOmrMappings } from '../../services/omrMappingService';
+import { getMarkingScheme, isAnswerCorrect, isBlankAnswer } from '../../utils/omrAnswers';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -65,8 +67,7 @@ const StudentOMRAttemptPage = () => {
                                     subject: 'General',
                                     questionCount: totalQuestions,
                                     optionsPerQuestion: 4,
-                                    marksCorrect: (data as any).settings?.marksPerQuestion || 4,
-                                    marksWrong: (data as any).settings?.negativeMarking || 1,
+                                    ...getMarkingScheme((data as any).settings),
                                     marksUnattempted: 0,
                                     questionStartIndex: 1,
                                     questionEndIndex: totalQuestions
@@ -78,43 +79,7 @@ const StudentOMRAttemptPage = () => {
 
                     // ── BRIDGE: Fetch Question Text for Digital Tests ──
                     if ((data as any).questionIds?.length > 0 && (!data.questionMappings || data.questionMappings.length === 0)) {
-                        const questionIds = (data as any).questionIds;
-                        const loadedQuestions: any[] = [];
-                        
-                        // Batched Fetching (30 items max per query)
-                        const chunks = [];
-                        for (let i = 0; i < questionIds.length; i += 30) {
-                            chunks.push(questionIds.slice(i, i + 30));
-                        }
-                        
-                        for (const chunk of chunks) {
-                            const q = query(
-                                collection(db, 'questions'),
-                                where(documentId(), 'in', chunk)
-                            );
-                            const snapshot = await getDocs(q);
-                            snapshot.docs.forEach(docSnap => {
-                                loadedQuestions.push({ id: docSnap.id, ...docSnap.data() });
-                            });
-                        }
-
-                        // Map in original order
-                        data.questionMappings = questionIds.map((id: string, index: number) => {
-                            const q = loadedQuestions.find(ql => ql.id === id);
-                            if (q) {
-                                return {
-                                    serialNumber: index + 1,
-                                    questionId: q.id,
-                                    questionText: q.text,
-                                    options: q.options,
-                                    subject: q.subject,
-                                    chapter: q.chapter,
-                                    type: q.type,
-                                    correctOption: String(q.correctAnswer)
-                                };
-                            }
-                            return { serialNumber: index + 1 };
-                        });
+                        data.questionMappings = await loadOmrMappings((data as any).questionIds);
                     }
 
                     setTestData(data);
@@ -141,17 +106,15 @@ const StudentOMRAttemptPage = () => {
     useEffect(() => {
         if (showInstructions || !testData) return;
         const interval = setInterval(() => {
-            setTimeRemaining(prev => {
-                if (prev <= 1) {
-                    clearInterval(interval);
-                    handleSubmit(true);
-                    return 0;
-                }
-                return prev - 1;
-            });
+            setTimeRemaining(prev => Math.max(0, prev - 1));
         }, 1000);
         return () => clearInterval(interval);
     }, [showInstructions, testData]);
+
+    // Auto-submit from its own effect so it sees the latest answers, not those from when the timer started
+    useEffect(() => {
+        if (!showInstructions && testData && timeRemaining === 0) handleSubmit(true);
+    }, [showInstructions, testData, timeRemaining]);
 
     const formatTime = (s: number) => {
         const h = Math.floor(s / 3600);
@@ -182,7 +145,7 @@ const StudentOMRAttemptPage = () => {
 
     // ── Submit ────────────────────────────────────────────────────
     const handleSubmit = async (autoSubmit = false) => {
-        if (!currentUser || !testData) return;
+        if (!currentUser || !testData || isSubmitting) return;
         if (!autoSubmit && !showSubmitConfirm) { setShowSubmitConfirm(true); return; }
 
         setIsSubmitting(true);
@@ -199,11 +162,11 @@ const StudentOMRAttemptPage = () => {
                 for (let i = sec.questionStartIndex; i <= sec.questionEndIndex; i++) {
                     const key = mappings.find(m => m.serialNumber === i);
                     const studentAnswer = answers[i];
-                    if (!studentAnswer) {
+                    if (isBlankAnswer(studentAnswer)) {
                         secUnattempted++;
                         unattempted++;
                         secScore += sec.marksUnattempted;
-                    } else if (key?.correctOption && String(studentAnswer).trim().toLowerCase() === String(key.correctOption).trim().toLowerCase()) {
+                    } else if (isAnswerCorrect(studentAnswer, key?.correctOption)) {
                         secCorrect++;
                         correct++;
                         secScore += sec.marksCorrect;
@@ -218,7 +181,7 @@ const StudentOMRAttemptPage = () => {
             });
 
             const totalMarks = sections.reduce((s, sec) => s + sec.questionCount * sec.marksCorrect, 0);
-            const timeTaken = ((testData?.settings?.duration || 0) * 60) - timeRemaining;
+            const timeTaken = ((testData?.settings?.duration || 180) * 60) - timeRemaining;
 
             const resultData = {
                 testId: testData?.id,

@@ -1,13 +1,32 @@
 import { useState } from 'react';
 import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { auth, db } from '../firebase';
-import { doc, setDoc, collection, query, where, getDocs, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ChevronRight, AlertCircle, Loader2, User, Mail, Lock, MapPin, Star, CheckCircle, Phone, Eye, EyeOff } from 'lucide-react';
 import logo from '../assets/logo.png';
 import studentBanner from '../assets/student_banner.png';
 import { INDIA_STATES as STATES } from '../data/indiaStates';
+
+/**
+ * Ask the backend, because Firestore rules do not let visitors search other accounts.
+ * If the backend cannot answer, signup continues: a duplicate mobile is not worth blocking it.
+ */
+const isMobileRegistered = async (mobile: string): Promise<boolean> => {
+    try {
+        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+        const response = await fetch(`${baseUrl}/api/check-mobile`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mobile })
+        });
+        return response.ok && (await response.json()).registered === true;
+    } catch (error) {
+        console.warn('Could not check the mobile number:', error);
+        return false;
+    }
+};
 
 const SignupPage = () => {
     const [fullName, setFullName] = useState('');
@@ -45,18 +64,7 @@ const SignupPage = () => {
         setSuccessMessage('');
 
         try {
-            // 1. Check if email already registered in Firebase Firestore
-            if (db) {
-                const emailQuery = query(collection(db, 'users'), where('email', '==', cleanEmail));
-                const emailSnapshot = await getDocs(emailQuery);
-                if (!emailSnapshot.empty) {
-                    setError('This email address is already registered. Please login instead.');
-                    setOtpLoading(false);
-                    return;
-                }
-            }
-
-            // 2. Request OTP from backend API which emails it to the user
+            // The backend refuses an email that is already registered, then emails the OTP
             const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
             const response = await fetch(`${baseUrl}/api/request-signup-otp`, {
                 method: 'POST',
@@ -147,19 +155,8 @@ const SignupPage = () => {
 
         setLoading(true);
         try {
-            // Check if email already exists
-            const emailQuery = query(collection(db, 'users'), where('email', '==', email));
-            const emailSnapshot = await getDocs(emailQuery);
-            if (!emailSnapshot.empty) {
-                setError('This email address is already registered.');
-                setLoading(false);
-                return;
-            }
-
-            // Check if mobile number already exists
-            const mobileQuery = query(collection(db, 'users'), where('mobile', '==', mobile));
-            const mobileSnapshot = await getDocs(mobileQuery);
-            if (!mobileSnapshot.empty) {
+            // Check if mobile number already exists (Firebase itself refuses a duplicate email)
+            if (await isMobileRegistered(mobile)) {
                 setError('This mobile number is already registered.');
                 setLoading(false);
                 return;
@@ -186,7 +183,9 @@ const SignupPage = () => {
             navigate('/login');
         } catch (err: any) {
             console.error("Signup failed:", err);
-            setError(err.message || 'Signup failed. Please try again.');
+            setError(err.code === 'auth/email-already-in-use'
+                ? 'This email address is already registered.'
+                : err.message || 'Signup failed. Please try again.');
         } finally {
             setLoading(false);
         }
@@ -211,9 +210,7 @@ const SignupPage = () => {
                 const cleanFormMobile = mobile.replace(/\D/g, '').slice(0, 10);
                 // If 10-digit mobile number is already filled in the form, use it
                 if (/^\d{10}$/.test(cleanFormMobile)) {
-                    const mobileQuery = query(collection(db, 'users'), where('mobile', '==', cleanFormMobile));
-                    const mobileSnapshot = await getDocs(mobileQuery);
-                    if (!mobileSnapshot.empty) {
+                    if (await isMobileRegistered(cleanFormMobile)) {
                         setError('This mobile number is already registered with another account.');
                         setLoading(false);
                         return;
@@ -263,9 +260,7 @@ const SignupPage = () => {
         if (!pendingGoogleUser || !db) return;
         setIsSubmittingGoogleMobile(true);
         try {
-            const mobileQuery = query(collection(db, 'users'), where('mobile', '==', cleanMobile));
-            const mobileSnapshot = await getDocs(mobileQuery);
-            if (!mobileSnapshot.empty) {
+            if (await isMobileRegistered(cleanMobile)) {
                 setError('This mobile number is already registered with another account.');
                 setIsSubmittingGoogleMobile(false);
                 return;

@@ -68,7 +68,7 @@ const AdminInquiriesPage = () => {
         <div className="max-w-7xl mx-auto space-y-6">
             <div className="flex justify-between items-end">
                 <div>
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight">Contact Inquiries</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Contact Inquiries</h1>
                     <p className="text-slate-500 font-medium mt-1">Manage user messages and support requests.</p>
                 </div>
                 <button 
@@ -109,7 +109,7 @@ const AdminInquiriesPage = () => {
                                         <h4 className={`font-bold truncate pr-2 ${inquiry.status === 'new' ? 'text-slate-900' : 'text-slate-700'}`}>
                                             {inquiry.name}
                                         </h4>
-                                        <span className="text-[10px] font-bold text-slate-400 whitespace-nowrap pt-1">
+                                        <span className="text-xs font-bold text-slate-500 whitespace-nowrap pt-1">
                                             {formatDate(inquiry.createdAt)}
                                         </span>
                                     </div>
@@ -118,12 +118,12 @@ const AdminInquiriesPage = () => {
                                     </p>
                                     <div className="flex items-center gap-2">
                                         {inquiry.status === 'new' && (
-                                            <span className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded-md text-[10px] font-bold uppercase tracking-wider">
+                                            <span className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded-md text-xs font-bold uppercase tracking-wider">
                                                 New
                                             </span>
                                         )}
                                         {inquiry.status === 'resolved' && (
-                                            <span className="px-2 py-0.5 bg-green-100 text-green-700 rounded-md text-[10px] font-bold uppercase tracking-wider">
+                                            <span className="px-2 py-0.5 bg-green-100 text-green-700 rounded-md text-xs font-bold uppercase tracking-wider">
                                                 Resolved
                                             </span>
                                         )}
@@ -153,7 +153,7 @@ const AdminInquiriesPage = () => {
                                         )}
                                     </div>
                                 </div>
-                                <div className="text-xs font-semibold text-slate-400 whitespace-nowrap">
+                                <div className="text-xs font-semibold text-slate-500 whitespace-nowrap">
                                     {formatDate(selectedInquiry.createdAt)}
                                 </div>
                             </div>
@@ -169,7 +169,7 @@ const AdminInquiriesPage = () => {
                                     {selectedInquiry.status !== 'resolved' ? (
                                         <button
                                             onClick={() => selectedInquiry.id && handleStatusChange(selectedInquiry.id, 'resolved')}
-                                            className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-bold rounded-xl flex items-center gap-2 transition-colors"
+                                            className="px-4 py-2 bg-green-700 hover:bg-green-800 text-white text-sm font-bold rounded-xl flex items-center gap-2 transition-colors"
                                         >
                                             <CheckCircle2 size={16} /> Mark as Resolved
                                         </button>
@@ -198,7 +198,7 @@ const AdminInquiriesPage = () => {
                             </div>
                         </>
                     ) : (
-                        <div className="flex-1 flex flex-col items-center justify-center text-slate-400">
+                        <div className="flex-1 flex flex-col items-center justify-center text-slate-500">
                             <Mail size={48} className="mb-4 opacity-20" />
                             <p className="font-medium">Select an inquiry to read</p>
                         </div>

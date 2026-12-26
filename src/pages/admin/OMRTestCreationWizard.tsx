@@ -127,7 +127,7 @@ const OMRTestCreationWizard = () => {
                                 <FileText className="text-amber-600" size={22} />
                             </div>
                             <div>
-                                <h1 className="text-2xl font-bold text-slate-800">Create OMR-Based Test</h1>
+                                <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Create OMR-Based Test</h1>
                                 <p className="text-slate-500 text-sm mt-0.5">Design a paper-style bubble sheet test</p>
                             </div>
                         </div>
@@ -146,16 +146,16 @@ const OMRTestCreationWizard = () => {
                                 <div className="flex flex-col items-center flex-1">
                                     <div
                                         className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all ${index < currentStep
-                                            ? 'bg-green-500 text-white shadow-lg shadow-green-200'
+                                            ? 'bg-green-700 text-white shadow-lg shadow-green-200'
                                             : index === currentStep
-                                                ? 'bg-amber-500 text-white shadow-lg shadow-amber-200'
+                                                ? 'bg-amber-700 text-white shadow-lg shadow-amber-200'
                                                 : 'bg-slate-200 text-slate-500'
                                             }`}
                                     >
                                         {index < currentStep ? <Check size={18} /> : index + 1}
                                     </div>
                                     <span
-                                        className={`text-xs mt-2 text-center font-medium ${index <= currentStep ? 'text-slate-800' : 'text-slate-400'
+                                        className={`text-xs mt-2 text-center font-medium ${index <= currentStep ? 'text-slate-800' : 'text-slate-500'
                                             }`}
                                     >
                                         {step.title}
@@ -209,7 +209,7 @@ const OMRTestCreationWizard = () => {
                                 <button
                                     onClick={() => saveToFirestore('published')}
                                     disabled={isSaving}
-                                    className="flex items-center gap-2 px-6 py-2.5 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-green-200"
+                                    className="flex items-center gap-2 px-6 py-2.5 bg-green-700 text-white font-semibold rounded-xl hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-green-200"
                                 >
                                     {isSaving ? (
                                         <><Loader2 className="animate-spin" size={18} /> Publishing...</>
@@ -224,7 +224,7 @@ const OMRTestCreationWizard = () => {
                             <button
                                 onClick={handleNext}
                                 disabled={!canProceed()}
-                                className="flex items-center gap-2 px-6 py-2.5 bg-amber-500 text-white font-semibold rounded-xl hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-amber-200"
+                                className="flex items-center gap-2 px-6 py-2.5 bg-amber-700 text-white font-semibold rounded-xl hover:bg-amber-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-amber-200"
                             >
                                 Next <ArrowRight size={18} />
                             </button>

@@ -249,14 +249,14 @@ const AdminStudentsPage = () => {
 
     return (
         <motion.div
-            className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-8"
+            className="max-w-7xl mx-auto space-y-8"
             variants={containerVariants}
             initial="hidden"
             animate="visible"
         >
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-800">Students</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Students</h1>
                     <p className="text-slate-500 mt-1">View and manage registered students ({filteredStudents.length}).</p>
                 </div>
                 <div className="flex gap-2">
@@ -287,7 +287,7 @@ const AdminStudentsPage = () => {
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row gap-4">
                     <div className="relative flex-1">
-                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                         <input
                             type="text"
                             placeholder="Search by name, email..."
@@ -359,7 +359,7 @@ const AdminStudentsPage = () => {
                                                     <div className="flex items-center gap-2">
                                                         <span className="font-medium text-slate-800">{student.fullName || student.displayName || 'Unnamed Student'}</span>
                                                         {isRecentStudent(student.joinedDate) && (
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-700 border border-blue-200 shadow-sm animate-pulse" title="Recently Registered">
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-black bg-blue-100 text-blue-700 border border-blue-200 shadow-sm animate-pulse" title="Recently Registered">
                                                                 <Sparkles size={10} /> NEW
                                                             </span>
                                                         )}
@@ -397,7 +397,7 @@ const AdminStudentsPage = () => {
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
-                                            <div className="flex items-center justify-end gap-2 text-slate-400">
+                                            <div className="flex items-center justify-end gap-2 text-slate-500">
                                                 {student.status === 'active' ? (
                                                     <button
                                                         onClick={() => handleStatusUpdate(student.id, 'blocked')}
@@ -409,7 +409,7 @@ const AdminStudentsPage = () => {
                                                 ) : (
                                                     <button
                                                         onClick={() => handleStatusUpdate(student.id, 'active')}
-                                                        className="p-1.5 text-green-500 hover:bg-green-50 rounded-lg transition-colors border border-green-100"
+                                                        className="p-1.5 text-green-700 hover:bg-green-50 rounded-lg transition-colors border border-green-100"
                                                         title="Activate User"
                                                     >
                                                         <UserCheck size={18} />
@@ -422,7 +422,7 @@ const AdminStudentsPage = () => {
                                                 >
                                                     <Trash2 size={18} />
                                                 </button>
-                                                <button
+                                                <button aria-label="Edit student"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         setEditingStudent(student);
@@ -468,7 +468,7 @@ const AdminStudentsPage = () => {
                                         <p className="text-sm text-slate-500">{selectedStudent.email}</p>
                                     </div>
                                 </div>
-                                <button onClick={() => setSelectedStudent(null)} className="p-2 hover:bg-slate-200 rounded-full transition-colors">
+                                <button aria-label="Close" onClick={() => setSelectedStudent(null)} className="p-2 hover:bg-slate-200 rounded-full transition-colors">
                                     <X size={24} />
                                 </button>
                             </div>
@@ -478,23 +478,23 @@ const AdminStudentsPage = () => {
                                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center">
                                         <BarChart3 className="mx-auto text-blue-600 mb-2" size={24} />
                                         <div className="text-xl font-bold">{selectedStudent.testsTaken || 0}</div>
-                                        <div className="text-[10px] uppercase font-bold text-slate-400">Exams Taken</div>
+                                        <div className="text-xs uppercase font-bold text-slate-500">Exams Taken</div>
                                     </div>
                                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center">
                                         <Calendar className="mx-auto text-orange-600 mb-2" size={24} />
                                         <div className="text-sm font-bold">{formatJoinedDate(selectedStudent.joinedDate)}</div>
-                                        <div className="text-[10px] uppercase font-bold text-slate-400">Joined</div>
+                                        <div className="text-xs uppercase font-bold text-slate-500">Joined</div>
                                     </div>
                                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center">
-                                        <div className={`text-sm font-bold mb-2 capitalize ${selectedStudent.status === 'active' ? 'text-green-600' : 'text-red-600'}`}>
+                                        <div className={`text-sm font-bold mb-2 capitalize ${selectedStudent.status === 'active' ? 'text-green-700' : 'text-red-600'}`}>
                                             {selectedStudent.status}
                                         </div>
-                                        <div className="text-[10px] uppercase font-bold text-slate-400">Status</div>
+                                        <div className="text-xs uppercase font-bold text-slate-500">Status</div>
                                     </div>
                                 </div>
 
                                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3">
-                                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 text-left">Registration Details</h4>
+                                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 text-left">Registration Details</h4>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-left">
                                         <div>
                                             <span className="font-semibold text-slate-500 block text-xs">Mobile Number</span>
@@ -518,7 +518,7 @@ const AdminStudentsPage = () => {
                                         className={`flex-1 pb-3 text-sm font-bold border-b-2 transition-all ${
                                             modalTab === 'attempts'
                                                 ? 'border-blue-600 text-blue-600'
-                                                : 'border-transparent text-slate-400 hover:text-slate-600'
+                                                : 'border-transparent text-slate-500 hover:text-slate-600'
                                         }`}
                                     >
                                         Test Attempts
@@ -528,7 +528,7 @@ const AdminStudentsPage = () => {
                                         className={`flex-1 pb-3 text-sm font-bold border-b-2 transition-all ${
                                             modalTab === 'purchases'
                                                 ? 'border-blue-600 text-blue-600'
-                                                : 'border-transparent text-slate-400 hover:text-slate-600'
+                                                : 'border-transparent text-slate-500 hover:text-slate-600'
                                         }`}
                                     >
                                         Purchased Courses
@@ -541,7 +541,7 @@ const AdminStudentsPage = () => {
                                             {isLoadingAttempts ? (
                                                 <div className="flex justify-center py-10"><Loader2 className="animate-spin text-blue-600" /></div>
                                             ) : studentAttempts.length === 0 ? (
-                                                <div className="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-400 font-medium">No attempts recorded yet.</div>
+                                                <div className="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-500 font-medium">No attempts recorded yet.</div>
                                             ) : (
                                                 <div className="space-y-3">
                                                     {studentAttempts.map((attempt: any) => (
@@ -552,7 +552,7 @@ const AdminStudentsPage = () => {
                                                             </div>
                                                             <div className="text-right">
                                                                 <div className="text-lg font-extrabold text-blue-600">{attempt.score}%</div>
-                                                                <div className="text-[10px] font-bold text-slate-400 uppercase">Score</div>
+                                                                <div className="text-xs font-bold text-slate-500 uppercase">Score</div>
                                                             </div>
                                                         </div>
                                                     ))}
@@ -564,7 +564,7 @@ const AdminStudentsPage = () => {
                                             {isLoadingPurchases ? (
                                                 <div className="flex justify-center py-10"><Loader2 className="animate-spin text-blue-600" /></div>
                                             ) : studentPurchases.length === 0 ? (
-                                                <div className="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-400 font-medium">No courses purchased yet.</div>
+                                                <div className="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-500 font-medium">No courses purchased yet.</div>
                                             ) : (
                                                 <div className="space-y-3">
                                                     {studentPurchases.map((purchase: any) => (
@@ -580,7 +580,7 @@ const AdminStudentsPage = () => {
                                                                 <div className="text-lg font-extrabold text-slate-700">
                                                                     {purchase.price > 0 ? `₹${purchase.price}` : 'Free'}
                                                                 </div>
-                                                                <div className="text-[10px] font-bold text-slate-400 uppercase">Price</div>
+                                                                <div className="text-xs font-bold text-slate-500 uppercase">Price</div>
                                                             </div>
                                                         </div>
                                                     ))}
@@ -603,7 +603,7 @@ const AdminStudentsPage = () => {
                                         handleStatusUpdate(selectedStudent.id, selectedStudent.status === 'active' ? 'blocked' : 'active');
                                         setSelectedStudent(null);
                                     }}
-                                    className={`px-5 py-2 rounded-xl font-bold text-sm transition-all ${selectedStudent.status === 'active' ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-green-50 text-green-600 hover:bg-green-100'}`}
+                                    className={`px-5 py-2 rounded-xl font-bold text-sm transition-all ${selectedStudent.status === 'active' ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-green-50 text-green-700 hover:bg-green-100'}`}
                                 >
                                     {selectedStudent.status === 'active' ? 'Block Student' : 'Activate Student'}
                                 </button>
@@ -624,7 +624,7 @@ const AdminStudentsPage = () => {
                         >
                             <div className="p-6 border-b border-slate-100 flex justify-between items-center">
                                 <h3 className="text-xl font-bold text-slate-800">Add New Student</h3>
-                                <button onClick={() => setIsInviteModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
+                                <button aria-label="Close" onClick={() => setIsInviteModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
                                     <X size={20} />
                                 </button>
                             </div>
@@ -699,7 +699,7 @@ const AdminStudentsPage = () => {
                         >
                             <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
                                 <h3 className="text-xl font-bold text-slate-800">Edit Student Profile</h3>
-                                <button onClick={() => setIsEditModalOpen(false)} className="p-2 hover:bg-slate-200 rounded-full transition-colors">
+                                <button aria-label="Close" onClick={() => setIsEditModalOpen(false)} className="p-2 hover:bg-slate-200 rounded-full transition-colors">
                                     <X size={20} />
                                 </button>
                             </div>

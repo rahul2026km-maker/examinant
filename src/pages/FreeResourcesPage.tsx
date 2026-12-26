@@ -17,6 +17,7 @@ interface Resource {
     url: string;
     isFree: boolean;
     price?: number;
+    packageId?: string;
 }
 
 const FreeResourcesPage = () => {
@@ -34,7 +35,9 @@ const FreeResourcesPage = () => {
                     id: doc.id,
                     ...doc.data()
                 }))
-                .filter((res: any) => res.isApproved === true || res.status === 'approved') as Resource[];
+                .filter((res: any) => res.isApproved === true || res.status === 'approved')
+                // Paid package files are sold as a package, not one by one
+                .filter((res: any) => !res.packageId || res.isFree) as Resource[];
             setResources(fetched);
             setIsLoading(false);
         });
@@ -68,14 +71,14 @@ const FreeResourcesPage = () => {
                 name: 'Examinant',
                 description: `Unlock ${resource.title}`,
                 image: 'https://examinantt.web.app/logo192.png',
-                handler: async function (_response: any) {
+                handler: async function (response: any) {
                     try {
                         await marketplaceService.enrollInItem(currentUser.uid, {
                             id: resource.id,
                             title: resource.title,
                             price: resource.price || 0,
                             type: 'resource'
-                        });
+                        }, response.razorpay_payment_id);
                         alert("Success! This resource is now available in your dashboard.");
                         navigate('/dashboard/resources');
                     } catch (err) {

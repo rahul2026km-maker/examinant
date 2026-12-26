@@ -241,15 +241,15 @@ const TestSeriesManagement = () => {
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="p-6 space-y-6"
+            className="max-w-7xl mx-auto space-y-6"
         >
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-[24px] shadow-sm border border-slate-200/60">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900">Test Series Management</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Test Series Management</h1>
                     <p className="text-slate-500 mt-1 font-medium">Create and manage premium test series for your students</p>
                 </div>
-                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end w-full">
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end w-full md:w-auto">
                     <button
                         onClick={() => navigate('/admin-dashboard/create-omr-test')}
                         className="w-full sm:w-auto flex items-center gap-2 px-5 py-2.5 bg-zinc-900 text-white font-semibold rounded-xl hover:bg-zinc-800 transition-colors shadow-sm"
@@ -274,7 +274,7 @@ const TestSeriesManagement = () => {
             {/* Filters */}
             <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex flex-col md:flex-row gap-4">
                 <div className="flex-1 relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={20} />
                     <input
                         type="text"
                         placeholder="Search via name or description..."
@@ -283,7 +283,7 @@ const TestSeriesManagement = () => {
                         className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border-none rounded-lg focus:ring-2 focus:ring-blue-500 transition-all text-slate-700 placeholder:text-slate-400"
                     />
                 </div>
-                <div className="flex flex-col gap-4 sm:flex-row w-full">
+                <div className="flex flex-col gap-4 sm:flex-row w-full md:w-auto">
                     <select
                         value={filterCategory}
                         onChange={(e) => setFilterCategory(e.target.value)}
@@ -339,17 +339,17 @@ const TestSeriesManagement = () => {
                             testCount={series.stats?.totalTests || 0}
                             thumbnailUrl={series.thumbnailUrl}
                             actions={
-                                <div className="grid grid-cols-4 gap-2 w-full">
+                                <div className="grid grid-cols-2 gap-2 w-full">
                                     <button
                                         onClick={() => setDrawerSeries(series)}
-                                        className="flex items-center justify-center gap-1.5 py-3 bg-indigo-50 text-indigo-700 rounded-xl hover:bg-indigo-600 hover:text-white transition-all text-[10px] font-black uppercase tracking-widest border border-indigo-100 shadow-sm col-span-1"
+                                        className="flex items-center justify-center gap-1.5 py-3 bg-indigo-50 text-indigo-700 rounded-xl hover:bg-indigo-600 hover:text-white transition-all text-xs font-black uppercase tracking-wide border border-indigo-100 shadow-sm col-span-1"
                                         title="View Tests"
                                     >
                                         <List size={12} /> Tests
                                     </button>
                                     <button
                                         onClick={() => handleEdit(series)}
-                                        className="flex items-center justify-center gap-1.5 py-3 bg-blue-50 text-blue-700 rounded-xl hover:bg-blue-600 hover:text-white transition-all text-[10px] font-black uppercase tracking-widest border border-blue-100 shadow-sm"
+                                        className="flex items-center justify-center gap-1.5 py-3 bg-blue-50 text-blue-700 rounded-xl hover:bg-blue-600 hover:text-white transition-all text-xs font-black uppercase tracking-wide border border-blue-100 shadow-sm"
                                         title="Edit Series"
                                     >
                                         <Edit2 size={12} /> Edit
@@ -357,7 +357,7 @@ const TestSeriesManagement = () => {
                                     <button
                                         onClick={() => handleDuplicate(series)}
                                         disabled={cloningSeriesId !== null}
-                                        className="flex items-center justify-center gap-1.5 py-3 bg-amber-50 text-amber-700 rounded-xl hover:bg-amber-500 hover:text-white transition-all text-[10px] font-black uppercase tracking-widest border border-amber-100 shadow-sm disabled:opacity-50"
+                                        className="flex items-center justify-center gap-1.5 py-3 bg-amber-50 text-amber-700 rounded-xl hover:bg-amber-700 hover:text-white transition-all text-xs font-black uppercase tracking-wide border border-amber-100 shadow-sm disabled:opacity-50"
                                         title="Clone Series"
                                     >
                                         {cloningSeriesId === series.id ? (
@@ -372,7 +372,7 @@ const TestSeriesManagement = () => {
                                     </button>
                                     <button
                                         onClick={() => setConfirmDeleteId(series.id)}
-                                        className="flex items-center justify-center gap-1.5 py-3 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all text-[10px] font-black uppercase tracking-widest border border-red-100 shadow-sm"
+                                        className="flex items-center justify-center gap-1.5 py-3 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all text-xs font-black uppercase tracking-wide border border-red-100 shadow-sm"
                                         title="Delete Series"
                                     >
                                         <Trash2 size={12} /> Delete
@@ -402,7 +402,7 @@ const TestSeriesManagement = () => {
                                 <h2 className="text-xl font-bold text-slate-800">
                                     {editingSeries ? 'Edit Test Series' : 'Create New Test Series'}
                                 </h2>
-                                <button
+                                <button aria-label="Close"
                                     onClick={() => { setIsCreating(false); setEditingSeries(null); resetForm(); }}
                                     className="p-2 hover:bg-slate-100 rounded-full transition-colors"
                                 >
@@ -434,7 +434,7 @@ const TestSeriesManagement = () => {
                                         {formData.thumbnailUrl ? (
                                             <div className="relative w-32 h-20 rounded-lg overflow-hidden border border-slate-200">
                                                 <img src={formData.thumbnailUrl} alt="Thumbnail preview" className="w-full h-full object-cover" />
-                                                <button
+                                                <button aria-label="Remove thumbnail"
                                                     onClick={() => setFormData(prev => ({ ...prev, thumbnailUrl: '' }))}
                                                     className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition"
                                                 >
@@ -443,8 +443,8 @@ const TestSeriesManagement = () => {
                                             </div>
                                         ) : (
                                             <div className="w-32 h-20 bg-slate-100 rounded-lg border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-500">
-                                                <ImageIcon size={24} className="mb-1 text-slate-400" />
-                                                <span className="text-[10px] font-medium">No Image</span>
+                                                <ImageIcon size={24} className="mb-1 text-slate-500" />
+                                                <span className="text-xs font-medium">No Image</span>
                                             </div>
                                         )}
 

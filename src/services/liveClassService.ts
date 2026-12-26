@@ -12,7 +12,7 @@ import {
     orderBy, 
     serverTimestamp 
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { auth, db } from '../firebase';
 import type { LiveClass, LiveClassFormData, JitsiTokenResponse, LiveClassChatMessage } from '../types/liveClass.types';
 
 const COLLECTION_NAME = 'live_classes';
@@ -265,43 +265,23 @@ export const liveClassService = {
         userAvatar?: string;
         isInstructor: boolean;
     }): Promise<JitsiTokenResponse> {
-        try {
-            const response = await fetch('/api/live-token', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(params)
-            });
+        const idToken = await auth?.currentUser?.getIdToken();
+        if (!idToken) throw new Error('Please log in to join this class.');
 
-            if (!response.ok) {
-                throw new Error(`Token endpoint responded with status ${response.status}`);
-            }
+        // In development, Vite forwards /api to the local backend
+        const baseUrl = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '');
+        const response = await fetch(`${baseUrl}/api/live-token`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+            body: JSON.stringify(params)
+        });
 
-            return await response.json();
-        } catch (error) {
-            console.warn("Notice: Fetching live token via client fallback config:", error);
-            const jaasAppId = import.meta.env.VITE_JAAS_APP_ID || '';
-            const rawRoom = (params.roomId || params.classId || 'classroom').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-            const cleanRoom = rawRoom.startsWith('examinant_') ? rawRoom : `examinant_${rawRoom}`;
-            
-            if (jaasAppId) {
-                return {
-                    token: null,
-                    mode: 'jaas',
-                    domain: '8x8.vc',
-                    appId: jaasAppId,
-                    roomName: `${jaasAppId}/${cleanRoom}`,
-                    isInstructor: params.isInstructor
-                };
-            }
-
-            return {
-                token: null,
-                mode: 'jitsi_meet_direct',
-                domain: 'meet.jit.si',
-                roomName: cleanRoom,
-                isInstructor: params.isInstructor
-            };
+        // Never join without a token: the server decides who may enter and who is the host
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data?.token) {
+            throw new Error(data?.error || 'Could not connect to the live class. Please try again.');
         }
+        return data;
     },
 
     // -------------------------------------------------------------

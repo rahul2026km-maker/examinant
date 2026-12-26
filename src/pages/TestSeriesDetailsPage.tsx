@@ -25,7 +25,10 @@ import { getTestSeries, getTestsBySeriesId } from '../services/testSeriesService
 import { studentService } from '../services/studentService';
 import { db } from '../firebase';
 import { collection, query, where, getDocs, onSnapshot, orderBy } from 'firebase/firestore';
+import { batchContentService } from '../services/batchContentService';
+import { entitlementService } from '../services/entitlementService';
 import type { TestSeries, Test } from '../types/test.types';
+import type { Course } from '../types/course.types';
 import Navbar from '../components/landing/Navbar';
 import Footer from '../components/landing/Footer';
 
@@ -67,6 +70,7 @@ const TestSeriesDetailsPage = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isEnrolling, setIsEnrolling] = useState(false);
     const [isOwned, setIsOwned] = useState(false);
+    const [includedInBatches, setIncludedInBatches] = useState<Course[]>([]);
 
     const [timeLeft, setTimeLeft] = useState({ days: 2, hours: 10, minutes: 46, seconds: 39 });
 
@@ -169,6 +173,20 @@ const TestSeriesDetailsPage = () => {
                         setIsOwned(true);
                     }
                 }
+
+                // A batch that includes this series also unlocks it
+                if (data) {
+                    try {
+                        const batches = await batchContentService.getBatchesWithTestSeries(id);
+                        setIncludedInBatches(batches);
+                        if (currentUser) {
+                            const access = await Promise.all(batches.map(b => entitlementService.hasCourseAccess(currentUser.uid, b, profileData)));
+                            if (access.some(a => a.hasAccess)) setIsOwned(true);
+                        }
+                    } catch (error) {
+                        console.error("Error checking batches for this series:", error);
+                    }
+                }
             } catch (error) {
                 console.error("Error details:", error);
             } finally {
@@ -212,6 +230,12 @@ const TestSeriesDetailsPage = () => {
         }
 
         if (!series) return;
+
+        // Made for one batch only, so it cannot be bought or joined separately
+        if (series.batchOnlyId) {
+            navigate(includedInBatches[0] ? `/courses/${includedInBatches[0].slug || includedInBatches[0].id}` : '/courses');
+            return;
+        }
 
         setIsEnrolling(true);
         try {
@@ -925,10 +949,21 @@ const TestSeriesDetailsPage = () => {
                                             ) : (
                                                 <>
                                                     <ShoppingCart size={20} />
-                                                    {series?.pricing?.type === 'free' ? 'Enroll Now' : 'Buy Now'}
+                                                    {series.batchOnlyId ? 'View Batch' : series?.pricing?.type === 'free' ? 'Enroll Now' : 'Buy Now'}
                                                 </>
                                             )}
                                         </button>
+                                    )}
+                                    {includedInBatches.length > 0 && (
+                                        <p className="mt-3 text-sm text-slate-300 text-center">
+                                            Included in{' '}
+                                            {includedInBatches.map((batch, i) => (
+                                                <span key={batch.id}>
+                                                    {i > 0 && ', '}
+                                                    <a href={`/courses/${batch.slug || batch.id}`} className="font-bold text-blue-300 hover:underline">{batch.title}</a>
+                                                </span>
+                                            ))}
+                                        </p>
                                     )}
                                 </div>
 

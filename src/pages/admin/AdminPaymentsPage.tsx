@@ -119,7 +119,7 @@ const AdminPaymentsPage = () => {
 
     return (
         <motion.div
-            className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-8"
+            className="max-w-7xl mx-auto space-y-8"
             variants={containerVariants}
             initial="hidden"
             animate="visible"
@@ -127,7 +127,7 @@ const AdminPaymentsPage = () => {
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-800">Transactions & Payments</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Transactions & Payments</h1>
                     <p className="text-slate-500 mt-1">Monitor all user course purchases, payments, and enrollments.</p>
                 </div>
             </div>
@@ -140,7 +140,7 @@ const AdminPaymentsPage = () => {
                     </div>
                     <div>
                         <div className="text-2xl font-bold text-slate-800">₹{totalRevenue.toLocaleString()}</div>
-                        <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Revenue</div>
+                        <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Revenue</div>
                     </div>
                 </div>
 
@@ -150,17 +150,17 @@ const AdminPaymentsPage = () => {
                     </div>
                     <div>
                         <div className="text-2xl font-bold text-slate-800">{totalSales}</div>
-                        <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Enrollments</div>
+                        <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Enrollments</div>
                     </div>
                 </div>
 
                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-                    <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                    <div className="p-3 bg-emerald-50 text-emerald-700 rounded-xl">
                         <CreditCard size={24} />
                     </div>
                     <div>
                         <div className="text-2xl font-bold text-slate-800">{paidSales}</div>
-                        <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Paid Sales</div>
+                        <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Paid Sales</div>
                     </div>
                 </div>
 
@@ -170,7 +170,7 @@ const AdminPaymentsPage = () => {
                     </div>
                     <div>
                         <div className="text-2xl font-bold text-slate-800">{freeSales}</div>
-                        <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Free Enrollments</div>
+                        <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Free Enrollments</div>
                     </div>
                 </div>
             </div>
@@ -179,7 +179,7 @@ const AdminPaymentsPage = () => {
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row gap-4">
                     <div className="relative flex-1">
-                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                         <input
                             type="text"
                             placeholder="Search by student, course, payment ID..."
@@ -190,7 +190,7 @@ const AdminPaymentsPage = () => {
                     </div>
                     <div className="flex gap-2">
                         <div className="relative flex items-center">
-                            <Filter size={16} className="absolute left-3 text-slate-400" />
+                            <Filter size={16} className="absolute left-3 text-slate-500" />
                             <select
                                 value={paymentFilter}
                                 onChange={(e) => setPaymentFilter(e.target.value as any)}
@@ -236,12 +236,12 @@ const AdminPaymentsPage = () => {
                                         {/* Date */}
                                         <td className="px-6 py-4 text-slate-600 whitespace-nowrap">
                                             <div className="flex items-center gap-2">
-                                                <Calendar size={14} className="text-slate-400" />
+                                                <Calendar size={14} className="text-slate-500" />
                                                 <div>
                                                     <div className="font-medium text-slate-700">
                                                         {record.purchaseDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                                                     </div>
-                                                    <div className="text-[10px] text-slate-400 font-bold">
+                                                    <div className="text-xs text-slate-500 font-bold">
                                                         {record.purchaseDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                                                     </div>
                                                 </div>
@@ -252,11 +252,11 @@ const AdminPaymentsPage = () => {
                                             <div>
                                                 <div className="font-bold text-slate-800">{record.studentName}</div>
                                                 <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                                                    <Mail size={10} className="text-slate-400" /> {record.studentEmail}
+                                                    <Mail size={10} className="text-slate-500" /> {record.studentEmail}
                                                 </div>
                                                 {record.studentMobile && (
                                                     <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                                                        <Phone size={10} className="text-slate-400" /> {record.studentMobile}
+                                                        <Phone size={10} className="text-slate-500" /> {record.studentMobile}
                                                     </div>
                                                 )}
                                             </div>
@@ -265,7 +265,7 @@ const AdminPaymentsPage = () => {
                                         <td className="px-6 py-4">
                                             <div>
                                                 <div className="font-semibold text-slate-800">{record.seriesTitle}</div>
-                                                <div className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                                                <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                                                     <BookOpen size={10} /> {record.category}
                                                 </div>
                                             </div>
@@ -275,21 +275,21 @@ const AdminPaymentsPage = () => {
                                             {record.price > 0 ? (
                                                 <div className="flex flex-col">
                                                     <span className="text-blue-600">₹{record.price}</span>
-                                                    <span className="text-slate-400 line-through text-xs font-semibold">₹{Math.round(record.price * 1.2)}</span>
+                                                    <span className="text-slate-500 line-through text-xs font-semibold">₹{Math.round(record.price * 1.2)}</span>
                                                 </div>
                                             ) : (
-                                                <span className="text-emerald-600 font-bold">Free</span>
+                                                <span className="text-emerald-700 font-bold">Free</span>
                                             )}
                                         </td>
                                         {/* Gateway & Payment ID */}
                                         <td className="px-6 py-4 font-mono text-xs text-slate-500 whitespace-nowrap">
                                             {record.price > 0 ? (
                                                 <div>
-                                                    <div className="text-[10px] text-indigo-600 font-black tracking-widest uppercase">Razorpay</div>
+                                                    <div className="text-xs text-indigo-600 font-black tracking-wide uppercase">Razorpay</div>
                                                     <div className="text-slate-600 select-all">{record.paymentId}</div>
                                                 </div>
                                             ) : (
-                                                <span className="text-slate-400 uppercase tracking-widest text-[10px] font-bold">Free Activation</span>
+                                                <span className="text-slate-500 uppercase tracking-wide text-xs font-bold">Free Activation</span>
                                             )}
                                         </td>
                                         {/* Status */}

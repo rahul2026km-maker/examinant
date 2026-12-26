@@ -8,6 +8,10 @@ import {
     Pin, Trophy, Share2, Loader2
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { courseService } from '../../services/courseService';
+import { batchContentService } from '../../services/batchContentService';
+import { batchCommunityService, type BatchCommunity } from '../../services/batchCommunityService';
+import type { Course } from '../../types/course.types';
 import {
     communityService,
     type CommunityPost,
@@ -24,7 +28,18 @@ export default function StudentCommunityPage() {
     const currentUserAvatar = currentUser?.photoURL || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80';
     const selectedExam = authContext?.selectedExam || 'SSC CGL Tier 1';
 
-    const [posts, setPosts] = useState<CommunityPost[]>([]);
+    const [allPosts, setPosts] = useState<CommunityPost[]>([]);
+    const [batches, setBatches] = useState<Course[]>([]);
+    /** Empty for the general community */
+    const [batchId, setBatchId] = useState('');
+    const [community, setCommunity] = useState<BatchCommunity | null>(null);
+
+    const memberStatus = community?.memberStatus[currentUserId];
+    const isTeacher = Boolean(community?.teachers.some(t => t.userId === currentUserId));
+    // Until the batch's settings load, nothing is shown and posting is off
+    const canRead = !batchId || (community !== null && memberStatus !== 'removed');
+    const canPost = canRead && memberStatus !== 'blocked';
+    const posts = canRead ? allPosts.filter(post => (post.batchId || '') === batchId) : [];
     const [studyRooms, setStudyRooms] = useState<StudyRoom[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -47,6 +62,34 @@ export default function StudentCommunityPage() {
 
     // Study Room active state
     const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
+
+    // Each batch has its own community
+    useEffect(() => {
+        if (!currentUser) return;
+        const loadBatches = async () => {
+            try {
+                const enrolled = await batchContentService.getEnrolledBatches(currentUser.uid);
+                // Teachers belong to a community without being enrolled in the batch
+                const teachingIds = await batchCommunityService.getTeachingBatchIds(currentUser.uid).catch(() => []);
+                const teaching = await Promise.all(teachingIds
+                    .filter(id => !enrolled.some(b => b.id === id))
+                    .map(id => courseService.getCourseById(id)));
+                const list = [...enrolled, ...teaching.filter(b => b !== null)];
+                setBatches(list);
+                setBatchId(list[0]?.id || '');
+            } catch (error) {
+                console.error('Error loading batch communities:', error);
+            }
+        };
+        loadBatches();
+    }, [currentUser]);
+
+    useEffect(() => {
+        setCommunity(null);
+        if (!batchId) return;
+        // If the settings can't be read, use the defaults so students keep their community
+        return batchCommunityService.subscribe(batchId, setCommunity, () => setCommunity({ batchId, teachers: [], memberStatus: {} }));
+    }, [batchId]);
 
     // 1. Subscribe to real-time dynamic posts and study rooms from Firestore
     useEffect(() => {
@@ -126,13 +169,14 @@ export default function StudentCommunityPage() {
 
     const handleAddComment = async (postId: string) => {
         const text = commentInputs[postId]?.trim();
-        if (!text) return;
+        if (!text || !canPost) return;
 
         const newComment: Omit<Comment, 'id'> = {
             author: currentUserName,
             authorId: currentUserId,
             avatar: currentUserAvatar,
-            role: 'Aspirant',
+            role: isTeacher ? 'Teacher' : 'Aspirant',
+            isVerified: isTeacher,
             timeAgo: 'Just now',
             content: text,
             likes: 0
@@ -187,7 +231,7 @@ export default function StudentCommunityPage() {
 
     const handleCreatePost = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!newPostTitle.trim() || !newPostContent.trim()) return;
+        if (!canPost || !newPostTitle.trim() || !newPostContent.trim()) return;
 
         setIsSubmitting(true);
         const tagsArray = newPostTags
@@ -199,8 +243,9 @@ export default function StudentCommunityPage() {
             author: currentUserName,
             authorId: currentUserId,
             avatar: currentUserAvatar,
-            badge: 'Aspirant',
-            role: 'Aspirant',
+            ...(batchId ? { batchId } : {}),
+            badge: isTeacher ? 'Teacher' : 'Aspirant',
+            role: isTeacher ? 'Educator' : 'Aspirant',
             exam: selectedExam,
             subject: newPostSubject,
             channel: newPostChannel,
@@ -286,6 +331,7 @@ export default function StudentCommunityPage() {
                     <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
                         <button
                             onClick={() => setIsCreateModalOpen(true)}
+                            disabled={!canPost}
                             className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-sm px-6 py-3.5 rounded-2xl shadow-xl shadow-orange-500/20 active:scale-95 transition-all"
                         >
                             <Plus size={18} />
@@ -339,6 +385,32 @@ export default function StudentCommunityPage() {
                     </div>
                 </div>
             </div>
+
+            {/* ========================================================================= */}
+            {/* COMMUNITY PICKER                                                          */}
+            {/* ========================================================================= */}
+            {batches.length > 0 && (
+                <div className="space-y-3">
+                    <label className="block">
+                        <span className="block text-sm font-bold text-slate-300 mb-2">Community</span>
+                        <select
+                            value={batchId}
+                            onChange={(e) => setBatchId(e.target.value)}
+                            className="w-full sm:max-w-lg px-4 py-3 bg-[#0B152B] border border-[#17274B] rounded-xl text-sm font-bold text-white"
+                        >
+                            {batches.map(b => <option key={b.id} value={b.id}>{b.title} Community</option>)}
+                            <option value="">General Community</option>
+                        </select>
+                    </label>
+                    {memberStatus && (
+                        <p role="status" className="text-sm font-medium text-amber-300">
+                            {memberStatus === 'removed'
+                                ? 'You no longer have access to this batch community. Contact support if this is a mistake.'
+                                : 'You can read this community, but an admin has turned off posting for you.'}
+                        </p>
+                    )}
+                </div>
+            )}
 
             {/* ========================================================================= */}
             {/* MAIN TWO-COLUMN LAYOUT (FEED + SIDEBAR WIDGETS)                          */}
@@ -444,6 +516,7 @@ export default function StudentCommunityPage() {
                                 </p>
                                 <button
                                     onClick={() => setIsCreateModalOpen(true)}
+                            disabled={!canPost}
                                     className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl transition-all"
                                 >
                                     <Plus size={16} />
@@ -687,6 +760,7 @@ export default function StudentCommunityPage() {
                                                         />
                                                         <button
                                                             onClick={() => handleAddComment(post.id)}
+                                                            disabled={!canPost}
                                                             className="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-colors"
                                                         >
                                                             <Send size={13} />

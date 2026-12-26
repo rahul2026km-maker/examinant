@@ -71,6 +71,8 @@ const StudentCoursePlayerPage = React.lazy(() => import('./pages/student/Student
 const AdminCoursesPage = React.lazy(() => import('./pages/admin/AdminCoursesPage'));
 const CourseCreationWizard = React.lazy(() => import('./pages/admin/CourseCreationWizard'));
 const CourseEnrollmentsPage = React.lazy(() => import('./pages/admin/CourseEnrollmentsPage'));
+const AdminResourcePackagesPage = React.lazy(() => import('./pages/admin/AdminResourcePackagesPage'));
+const AdminCommunityPage = React.lazy(() => import('./pages/admin/AdminCommunityPage'));
 const AdminLiveClassesPage = React.lazy(() => import('./pages/admin/AdminLiveClassesPage'));
 const VirtualClassroomPage = React.lazy(() => import('./pages/classroom/VirtualClassroomPage'));
 
@@ -208,6 +210,8 @@ function App() {
                   <Route path="/admin-dashboard/pyqs/new" element={<AdminAddPYQPage />} />
                   <Route path="/admin-dashboard/resources" element={<AdminResourcesPage />} />
                   <Route path="/admin-dashboard/resources/new" element={<AdminAddResourcePage />} />
+                  <Route path="/admin-dashboard/resource-packages" element={<AdminResourcePackagesPage />} />
+                  <Route path="/admin-dashboard/community" element={<AdminCommunityPage />} />
                   <Route path="/admin-dashboard/students" element={<AdminStudentsPage />} />
                   <Route path="/admin-dashboard/payments" element={<AdminPaymentsPage />} />
                   <Route path="/admin-dashboard/settings" element={<AdminSettingsPage />} />

@@ -243,7 +243,7 @@ const TestCreationWizard = ({ seriesId, onComplete, onCancel }: TestCreationWiza
                 <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
                     <div className="flex items-center justify-between mb-6">
                         <div>
-                            <h1 className="text-2xl font-bold text-slate-800">Create New Test</h1>
+                            <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Create New Test</h1>
                             <p className="text-slate-500 text-sm mt-1">
                                 Step {currentStep + 1} of {STEPS.length} — {STEPS[currentStep].title}
                             </p>
@@ -271,17 +271,17 @@ const TestCreationWizard = ({ seriesId, onComplete, onCancel }: TestCreationWiza
                                             disabled={!isClickable}
                                             title={isClickable ? `Go to ${step.title}` : 'Complete previous steps first'}
                                             className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-all ${isCompleted
-                                                ? 'bg-green-500 text-white hover:bg-green-600 cursor-pointer'
+                                                ? 'bg-green-700 text-white hover:bg-green-800 cursor-pointer'
                                                 : isCurrent
                                                     ? 'bg-blue-600 text-white ring-4 ring-blue-100'
                                                     : isClickable
                                                         ? 'bg-slate-200 text-slate-600 hover:bg-slate-300 cursor-pointer'
-                                                        : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                                        : 'bg-slate-100 text-slate-600 cursor-not-allowed'
                                                 }`}
                                         >
                                             {isCompleted ? <Check size={18} /> : index + 1}
                                         </button>
-                                        <span className={`text-xs mt-1.5 text-center hidden sm:block ${isCurrent ? 'text-blue-700 font-semibold' : isCompleted ? 'text-green-700 font-medium' : 'text-slate-400'}`}>
+                                        <span className={`text-xs mt-1.5 text-center hidden sm:block ${isCurrent ? 'text-blue-700 font-semibold' : isCompleted ? 'text-green-700 font-medium' : 'text-slate-500'}`}>
                                             {step.shortTitle}
                                         </span>
                                     </div>
@@ -312,7 +312,7 @@ const TestCreationWizard = ({ seriesId, onComplete, onCancel }: TestCreationWiza
                                     ))}
                                 </ul>
                             </div>
-                            <button onClick={() => setStepErrors([])} className="ml-auto text-red-400 hover:text-red-600 flex-shrink-0">
+                            <button aria-label="Dismiss errors" onClick={() => setStepErrors([])} className="ml-auto text-red-400 hover:text-red-600 flex-shrink-0">
                                 <X size={16} />
                             </button>
                         </motion.div>
@@ -360,7 +360,7 @@ const TestCreationWizard = ({ seriesId, onComplete, onCancel }: TestCreationWiza
                             <button
                                 onClick={handlePublish}
                                 disabled={isSaving}
-                                className="flex items-center gap-2 px-6 py-2.5 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="flex items-center gap-2 px-6 py-2.5 bg-green-700 text-white font-semibold rounded-lg hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                                 {isGenerating ? (
                                     <>

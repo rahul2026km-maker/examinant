@@ -10,6 +10,7 @@ import {
     setDoc
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { recordPurchase } from './purchaseService';
 import type { Course, CourseEnrollment } from '../types/course.types';
 
 export const entitlementService = {
@@ -97,6 +98,12 @@ export const entitlementService = {
         paymentDetails?: { paymentId?: string; amountPaid?: number }
     ): Promise<CourseEnrollment> => {
         try {
+            // Only a purchase collects money; free and admin enrollments must not count as revenue
+            const amountPaid = source === 'purchase'
+                ? (paymentDetails?.amountPaid ?? course.pricing?.amount ?? 0)
+                : 0;
+            const paymentId = paymentDetails?.paymentId || (source === 'free' ? 'free' : 'n/a');
+
             const enrollmentRef = doc(collection(db, 'users', userId, 'enrollments'));
             const newEnrollment: CourseEnrollment = {
                 id: enrollmentRef.id,
@@ -105,14 +112,23 @@ export const entitlementService = {
                 courseTitle: course.title,
                 thumbnailUrl: course.thumbnailUrl || '',
                 source,
-                paymentId: paymentDetails?.paymentId || (source === 'free' ? 'free' : 'n/a'),
-                amountPaid: paymentDetails?.amountPaid || (course.pricing?.amount || 0),
+                paymentId,
+                amountPaid,
                 status: 'active',
                 enrolledAt: serverTimestamp(),
                 progressPercent: 0
             };
 
             await setDoc(enrollmentRef, newEnrollment);
+
+            await recordPurchase(userId, {
+                itemId: course.id,
+                title: course.title,
+                type: 'course',
+                category: course.examCategory || 'General',
+                amountPaid,
+                paymentId
+            });
 
             // Increment total enrollments in course stats
             const courseRef = doc(db, 'courses', course.id);
@@ -132,6 +148,19 @@ export const entitlementService = {
         } catch (error) {
             console.error("Error creating enrollment:", error);
             throw error;
+        }
+    },
+
+    /**
+     * Enroll a student in a free course the first time they open it
+     */
+    ensureFreeEnrollment: async (userId: string, course: Course): Promise<void> => {
+        const existing = await getDocs(query(
+            collection(db, 'users', userId, 'enrollments'),
+            where('courseId', '==', course.id)
+        ));
+        if (existing.empty) {
+            await entitlementService.createEnrollment(userId, course, 'free');
         }
     },
 

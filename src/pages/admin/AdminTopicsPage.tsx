@@ -173,14 +173,14 @@ const AdminTopicsPage = () => {
 
     return (
         <motion.div
-            className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-8"
+            className="max-w-7xl mx-auto space-y-8"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
         >
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-800">Manage Topics</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Manage Topics</h1>
                     <p className="text-slate-500 mt-1">Create and organize topics for test creation</p>
                 </div>
                 <button
@@ -199,7 +199,7 @@ const AdminTopicsPage = () => {
                     <div className="text-sm text-slate-600 mt-1">Total Topics</div>
                 </div>
                 <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-4 rounded-xl border border-green-200">
-                    <div className="text-3xl font-bold text-green-600">
+                    <div className="text-3xl font-bold text-green-700">
                         {topics.filter(t => t.subject === 'Physics').length}
                     </div>
                     <div className="text-sm text-slate-600 mt-1">Physics</div>
@@ -222,7 +222,7 @@ const AdminTopicsPage = () => {
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="md:col-span-2 relative">
-                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                         <input
                             type="text"
                             placeholder="Search topics..."
@@ -280,14 +280,14 @@ const AdminTopicsPage = () => {
                                 <div className="flex gap-2">
                                     <button
                                         onClick={() => handleEdit(topic)}
-                                        className="text-slate-400 hover:text-blue-600 transition-colors p-1.5 hover:bg-blue-50 rounded-lg"
+                                        className="text-slate-500 hover:text-blue-600 transition-colors p-1.5 hover:bg-blue-50 rounded-lg"
                                         title="Edit topic"
                                     >
                                         <Edit2 size={18} />
                                     </button>
                                     <button
                                         onClick={() => handleDelete(topic.id)}
-                                        className="text-slate-400 hover:text-red-600 transition-colors p-1.5 hover:bg-red-50 rounded-lg"
+                                        className="text-slate-500 hover:text-red-600 transition-colors p-1.5 hover:bg-red-50 rounded-lg"
                                         title="Delete topic"
                                     >
                                         <Trash2 size={18} />
@@ -363,8 +363,8 @@ const AdminTopicsPage = () => {
                         >
                             <div className="p-6 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white z-10">
                                 <h2 className="text-xl font-bold text-slate-800">Create New Topic</h2>
-                                <button onClick={() => setIsCreating(false)}>
-                                    <X size={24} className="text-slate-400 hover:text-slate-600" />
+                                <button aria-label="Close" onClick={() => setIsCreating(false)}>
+                                    <X size={24} className="text-slate-500 hover:text-slate-600" />
                                 </button>
                             </div>
 
@@ -536,11 +536,11 @@ const AdminTopicsPage = () => {
                         >
                             <div className="p-6 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white z-10">
                                 <h2 className="text-xl font-bold text-slate-800">Edit Topic</h2>
-                                <button onClick={() => {
+                                <button aria-label="Close" onClick={() => {
                                     setIsEditing(false);
                                     setEditingTopic(null);
                                 }}>
-                                    <X size={24} className="text-slate-400 hover:text-slate-600" />
+                                    <X size={24} className="text-slate-500 hover:text-slate-600" />
                                 </button>
                             </div>
 

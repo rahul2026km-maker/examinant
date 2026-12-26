@@ -40,6 +40,8 @@ export interface Lesson {
 export interface CourseModule {
     id: string;
     courseId: string;
+    /** Subject this module belongs to. Missing on modules created before subjects were added. */
+    subject?: string;
     title: string;
     description?: string;
     order: number;
@@ -84,6 +86,11 @@ export interface Course {
     
     subscriptionPlanIds?: string[];
     examPassIds?: string[];
+    
+    /** Subject names, in display order */
+    subjects?: string[];
+    includedTestSeriesIds?: string[];
+    includedResourcePackageIds?: string[];
     
     status: 'draft' | 'review' | 'published' | 'archived';
     

@@ -26,6 +26,7 @@ export default function VirtualClassroomPage() {
     const [liveClass, setLiveClass] = useState<LiveClass | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [roomTokenConfig, setRoomTokenConfig] = useState<JitsiTokenResponse | null>(null);
+    const [tokenError, setTokenError] = useState<string | null>(null);
     const [isStartingClass, setIsStartingClass] = useState<boolean>(false);
     const [isEndingClass, setIsEndingClass] = useState<boolean>(false);
     
@@ -89,9 +90,11 @@ export default function VirtualClassroomPage() {
                 userAvatar: resolvedAvatar,
                 isInstructor
             }).then(config => {
+                setTokenError(null);
                 setRoomTokenConfig(config);
             }).catch(err => {
                 console.error("Failed to fetch live classroom token:", err);
+                setTokenError(err.message);
             });
         }
     }, [liveClass?.status, liveClass?.roomName, classId, isInstructor, currentUser?.uid, auth?.profileData?.fullName, auth?.profileData?.photoURL]);
@@ -478,6 +481,16 @@ export default function VirtualClassroomPage() {
                                         }}
                                         className="w-full h-full flex-1 min-h-0"
                                     />
+                                ) : tokenError ? (
+                                    <div className="flex-1 w-full h-full min-h-0 flex flex-col items-center justify-center bg-[#0B152B] rounded-2xl border border-[#17274B] text-center p-6">
+                                        <p className="text-sm font-bold text-white">{tokenError}</p>
+                                        <button
+                                            onClick={() => window.location.reload()}
+                                            className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl"
+                                        >
+                                            Try Again
+                                        </button>
+                                    </div>
                                 ) : (
                                     <div className="flex-1 w-full h-full min-h-0 flex flex-col items-center justify-center bg-[#0B152B] rounded-2xl border border-[#17274B] text-center p-6">
                                         <RefreshCw className="w-8 h-8 animate-spin text-blue-500 mb-2" />

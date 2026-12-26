@@ -19,6 +19,8 @@ export interface TestSeries {
     updatedAt: Timestamp;
     status: 'draft' | 'published' | 'archived';
     thumbnailUrl?: string;
+    /** Set when the series was made for one batch only. It is never sold or listed on its own. */
+    batchOnlyId?: string;
     stats?: {
         totalTests: number;
         totalAttempts: number;
@@ -139,6 +141,8 @@ export interface TestSeriesFormData {
     description: string;
     status: 'draft' | 'published' | 'archived';
     thumbnailUrl?: string;
+    /** Set when the series was made for one batch only. It is never sold or listed on its own. */
+    batchOnlyId?: string;
 }
 
 export interface TestFormData {

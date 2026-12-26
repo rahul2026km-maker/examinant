@@ -40,13 +40,14 @@ export const curriculumService = {
     /**
      * Create a module in a course
      */
-    createModule: async (courseId: string, title: string, order: number, description?: string): Promise<string> => {
+    createModule: async (courseId: string, title: string, order: number, description?: string, subject?: string): Promise<string> => {
         try {
             const modulesRef = collection(db, 'courses', courseId, 'modules');
             const docRef = await addDoc(modulesRef, {
                 courseId,
                 title,
                 description: description || '',
+                subject: subject || '',
                 order,
                 isPublished: true,
                 totalLessons: 0,
@@ -88,8 +89,7 @@ export const curriculumService = {
         try {
             const moduleRef = doc(db, 'courses', courseId, 'modules', moduleId);
             await deleteDoc(moduleRef);
-            const modules = await curriculumService.getCourseModules(courseId);
-            await courseService.updateCourse(courseId, { totalModules: modules.length });
+            await curriculumService.recalculateCourseStats(courseId);
         } catch (error) {
             console.error("Error deleting module:", error);
             throw error;

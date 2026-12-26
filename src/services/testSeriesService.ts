@@ -32,6 +32,7 @@ export const createTestSeries = async (data: TestSeriesFormData, userId: string)
     };
 
     const docRef = await addDoc(collection(db, TEST_SERIES_COLLECTION), testSeriesData);
+    testSeriesCache = null;
     return docRef.id;
 };
 
@@ -42,12 +43,14 @@ export const updateTestSeries = async (seriesId: string, data: Partial<TestSerie
         ...data,
         updatedAt: serverTimestamp()
     });
+    testSeriesCache = null;
 };
 
 // Delete test series
 export const deleteTestSeries = async (seriesId: string): Promise<void> => {
     const seriesRef = doc(db, TEST_SERIES_COLLECTION, seriesId);
     await deleteDoc(seriesRef);
+    testSeriesCache = null;
 };
 
 // Get single test series
@@ -94,8 +97,8 @@ export const getAllTestSeries = async (filters?: {
     status?: string;
     createdBy?: string;
 }): Promise<TestSeries[]> => {
-    // Check if we can use the cache (only if no specific filters like createdBy are applied, or we are just fetching 'published')
-    const isCacheableRequest = !filters || (Object.keys(filters).length === 1 && filters.status === 'published');
+    // Only the public 'published' list is cached. Admin lists include drafts, so they must not share it.
+    const isCacheableRequest = Boolean(filters && Object.keys(filters).length === 1 && filters.status === 'published');
     
     if (isCacheableRequest && testSeriesCache && (Date.now() - testSeriesCache.timestamp < CACHE_DURATION_MS)) {
         return testSeriesCache.data;
@@ -117,10 +120,12 @@ export const getAllTestSeries = async (filters?: {
     }
 
     const snapshot = await getDocs(q);
-    const series = snapshot.docs.map(doc => ({
+    const allSeries = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
     })) as TestSeries[];
+    // Series made for one batch are not sold on their own
+    const series = filters?.status === 'published' ? allSeries.filter(s => !s.batchOnlyId) : allSeries;
 
     // Sort client-side: Demo series at top, then newest first
     const sortedSeries = sortTestSeriesWithDemoFirst(series);

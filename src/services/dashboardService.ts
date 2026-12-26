@@ -1,11 +1,16 @@
 import { db } from '../firebase';
-import { collection, query, where, getCountFromServer } from 'firebase/firestore';
+import { collection, query, where, getCountFromServer, getDocs, Timestamp } from 'firebase/firestore';
 
 export interface DashboardStats {
     totalStudents: number;
     activeTestSeries: number;
     totalQuestions: number;
     totalChapters: number;
+}
+
+export interface DailyEnrollments {
+    date: Date;
+    count: number;
 }
 
 export const dashboardService = {
@@ -53,8 +58,30 @@ export const dashboardService = {
         }
     },
 
-    getAnalyticsData: async () => {
-        // Mock data for the chart for now, as real historical tracking isn't implemented
-        return [35, 60, 45, 80, 50, 70, 90];
+    // Enrollments per calendar day (admin's local time), oldest first, ending today.
+    // Throws on failure so the UI can tell "no enrollments" from "couldn't load".
+    getDailyEnrollments: async (days: number): Promise<DailyEnrollments[]> => {
+        const start = new Date();
+        start.setHours(0, 0, 0, 0);
+        start.setDate(start.getDate() - (days - 1));
+
+        const snapshot = await getDocs(query(
+            collection(db, 'purchases'),
+            where('purchaseDate', '>=', Timestamp.fromDate(start))
+        ));
+
+        const counts = new Map<string, number>();
+        snapshot.docs.forEach(doc => {
+            const data = doc.data();
+            if (data.paymentStatus === 'failed') return;
+            const day = data.purchaseDate.toDate().toDateString();
+            counts.set(day, (counts.get(day) || 0) + 1);
+        });
+
+        return Array.from({ length: days }, (_, i) => {
+            const date = new Date(start);
+            date.setDate(start.getDate() + i);
+            return { date, count: counts.get(date.toDateString()) || 0 };
+        });
     }
 };

@@ -9,6 +9,8 @@ import { db } from '../../firebase';
 import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
 import { scanOMR } from '../../utils/omrScanner';
+import { loadOmrMappings } from '../../services/omrMappingService';
+import { getMarkingScheme, isAnswerCorrect, isBlankAnswer } from '../../utils/omrAnswers';
 import { convertPdfToImage } from '../../utils/pdfConverter';
 
 type Stage = 'upload' | 'converting' | 'scanning' | 'verify' | 'error';
@@ -74,10 +76,15 @@ const StudentOMRUploadPage = () => {
                                 optionsPerQuestion: 4,
                                 questionStartIndex: 1,
                                 questionEndIndex: totalQs,
+                                ...getMarkingScheme(tData.settings),
                             },
                         ],
                     };
                 }
+            }
+            // Digital tests have no OMR answer key of their own, so build it from the questions
+            if (tData.questionIds?.length > 0 && !tData.questionMappings?.length) {
+                tData.questionMappings = await loadOmrMappings(tData.questionIds);
             }
             setTestData(tData);
 
@@ -154,14 +161,11 @@ const StudentOMRUploadPage = () => {
                     const mapping = mappings.find((m) => m.serialNumber === i);
                     const studentAns = answers[i];
 
-                    if (!studentAns) {
+                    if (isBlankAnswer(studentAns)) {
                         secUnattempted++;
                         unattempted++;
                         secScore += sec.marksUnattempted || 0;
-                    } else if (
-                        mapping?.correctOption &&
-                        studentAns.trim().toLowerCase() === mapping.correctOption.trim().toLowerCase()
-                    ) {
+                    } else if (isAnswerCorrect(studentAns, mapping?.correctOption)) {
                         secCorrect++;
                         correct++;
                         secScore += sec.marksCorrect || 0;

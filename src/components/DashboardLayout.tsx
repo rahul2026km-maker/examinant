@@ -150,12 +150,14 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                 { icon: <Award size={18} />, label: 'Subjects', path: '/admin-dashboard/subjects' },
                 { icon: <Award size={18} />, label: 'Exams', path: '/admin-dashboard/exams' },
                 { icon: <BookOpen size={18} />, label: 'Resources', path: '/admin-dashboard/resources' },
+                { icon: <FolderArchive size={18} />, label: 'Resource Packages', path: '/admin-dashboard/resource-packages' },
             ]
         },
         {
             title: 'Management',
             links: [
                 { icon: <Users size={18} />, label: 'Students', path: '/admin-dashboard/students' },
+                { icon: <Users size={18} />, label: 'Community', path: '/admin-dashboard/community' },
                 { icon: <CreditCard size={18} />, label: 'Payments', path: '/admin-dashboard/payments' },
                 { icon: <Mail size={18} />, label: 'Inquiries', path: '/admin-dashboard/inquiries' },
                 { icon: <Settings size={18} />, label: 'Settings', path: '/admin-dashboard/settings' },
@@ -168,7 +170,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
     const sections = role === 'admin' ? adminSections : studentSections;
 
     return (
-        <div className={`min-h-screen flex ${role === 'student' ? 'bg-[#070D1E] text-slate-100' : 'bg-[#F4F7FE] text-slate-800'} font-sans`}>
+        <div className={`min-h-screen flex ${role === 'student' ? 'bg-[#070D1E] text-slate-100' : 'admin-theme bg-[#F4F7FE] text-slate-800'} font-sans`}>
             {/* Mobile Sidebar Overlay */}
             <AnimatePresence>
                 {isSidebarOpen && (
@@ -230,7 +232,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                     {sections.map((section, idx) => (
                         <div key={idx} className="space-y-1">
                             <div className="flex items-center justify-between px-2 mb-1">
-                                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{section.title}</h3>
+                                <h3 className={`font-bold uppercase tracking-wider ${role === 'student' ? 'text-[10px] text-slate-400' : 'text-xs text-slate-500'}`}>{section.title}</h3>
                                 <div className={`w-12 h-px ${role === 'student' ? 'bg-[#17274B]' : 'bg-slate-100'}`}></div>
                             </div>
                             <div className="space-y-1">
@@ -261,7 +263,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                                                     }
                                                 `}
                                             >
-                                                <span className={`${isParentActive ? 'text-white' : 'text-slate-400'}`}>
+                                                <span className={`${isParentActive ? 'text-white' : role === 'student' ? 'text-slate-400' : 'text-slate-500'}`}>
                                                     {link.icon}
                                                 </span>
                                                 <span className="flex-1">{link.label}</span>
@@ -354,7 +356,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                 }`}>
                     <div className="flex items-center gap-2 sm:gap-4">
                         <button
-                            onClick={() => setIsSidebarOpen(true)}
+                            aria-label="Open menu" onClick={() => setIsSidebarOpen(true)}
                             className={`md:hidden p-2 rounded-xl shadow-sm transition-colors ${
                                 role === 'student' 
                                     ? 'bg-[#070D1E] border border-[#17274B] text-slate-200 hover:bg-white/5' 
@@ -409,13 +411,13 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                         )}
 
                         {/* Notification Button */}
-                        <button className={`relative p-2.5 rounded-xl shadow-sm transition-all ${
+                        <button aria-label="Notifications" className={`relative p-2.5 rounded-xl shadow-sm transition-all ${
                             role === 'student'
                                 ? 'bg-[#070D1E] border border-[#17274B] text-slate-300 hover:text-white hover:border-blue-500/40'
                                 : 'bg-white border border-slate-100 text-slate-500 hover:bg-slate-50'
                         }`}>
                             <Bell size={18} />
-                            <span className="absolute top-2 right-2 w-2 h-2 bg-[#FF7A00] rounded-full ring-2 ring-[#070D1E]"></span>
+                            <span className={`absolute top-2 right-2 w-2 h-2 bg-[#FF7A00] rounded-full ring-2 ${role === 'student' ? 'ring-[#070D1E]' : 'ring-white'}`}></span>
                         </button>
                         
                         <div className={`h-6 w-px ${role === 'student' ? 'bg-[#17274B]' : 'bg-slate-200'}`}></div>
@@ -432,7 +434,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                                     </p>
                                     <ChevronDown size={12} className="text-slate-400" />
                                 </div>
-                                <p className="text-[9px] font-bold text-slate-400 mt-1 uppercase tracking-wider">
+                                <p className={`font-bold mt-1 uppercase tracking-wider ${role === 'student' ? 'text-[9px] text-slate-400' : 'text-xs text-slate-600'}`}>
                                     {role === 'admin' ? 'Admin' : 'STUDENT'}
                                 </p>
                             </div>
@@ -441,7 +443,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                 </header>
 
                 {/* Page Content */}
-                <main className="flex-1 px-6 pb-10 overflow-x-hidden">
+                <main className={`flex-1 pb-10 overflow-x-hidden ${role === 'student' ? 'px-6' : 'px-4 md:px-6 lg:px-8 pt-2'}`}>
                     <motion.div
                         initial={{ opacity: 0, y: 5 }}
                         animate={{ opacity: 1, y: 0 }}

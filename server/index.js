@@ -2,11 +2,12 @@ import express from 'express';
 import cors from 'cors';
 import nodemailer from 'nodemailer';
 import admin from 'firebase-admin';
-import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createLiveRouter } from './liveRoutes.js';
+import { createOtpStore } from './otpStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,9 +45,12 @@ try {
   console.warn("Firestore not initialized via Admin SDK:", e.message);
 }
 
-// Reliable in-memory fallback stores to guarantee OTP verification even without Firestore Admin credentials
-const inMemorySignupOtps = new Map();
-const inMemoryPasswordResets = new Map();
+const signupOtps = createOtpStore();
+const passwordResetOtps = createOtpStore();
+
+/** The email in the form used everywhere here, or null when it is not an email. */
+const cleanEmailOf = (email) =>
+  (typeof email === 'string' && email.includes('@') ? email.trim().toLowerCase() : null);
 
 const app = express();
 app.use(cors());
@@ -92,11 +96,6 @@ const sendMailWithFallback = async (mailOptions) => {
   }
 };
 
-// Helper to generate a secure 6-digit OTP
-const generateOTP = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-};
-
 // Email sender address
 const getFromAddress = () => {
   const user = process.env.EMAIL_USER || process.env.SMTP_USER;
@@ -117,40 +116,11 @@ app.get('/api/health', (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// TEST EMAIL ENDPOINT
-// ---------------------------------------------------------------------------
-app.post('/api/test-email', async (req, res) => {
-  const { email } = req.body;
-  if (!email) return res.status(400).json({ error: 'Email is required' });
-
-  try {
-    const transporter = getTransporter();
-    await transporter.verify();
-    
-    await transporter.sendMail({
-      from: getFromAddress(),
-      to: email,
-      subject: 'Examinantt Test Email',
-      text: 'Congratulations! Email sending is working correctly.'
-    });
-
-    res.status(200).json({ message: 'Test email delivered successfully to ' + email });
-  } catch (err) {
-    console.error("Test email error:", err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ---------------------------------------------------------------------------
 // 1. SIGNUP: REQUEST EMAIL VERIFICATION OTP
 // ---------------------------------------------------------------------------
 app.post('/api/request-signup-otp', async (req, res) => {
-  const { email } = req.body;
-  if (!email || !email.includes('@')) {
-    return res.status(400).json({ error: 'A valid email address is required.' });
-  }
-
-  const cleanEmail = email.trim().toLowerCase();
+  const cleanEmail = cleanEmailOf(req.body?.email);
+  if (!cleanEmail) return res.status(400).json({ error: 'A valid email address is required.' });
 
   try {
     // 1. Check if user already exists in Firebase Auth (if Admin Auth is available)
@@ -177,27 +147,7 @@ app.post('/api/request-signup-otp', async (req, res) => {
       }
     }
 
-    // 3. Generate secure 6-digit OTP and 10-minute expiry
-    const otp = generateOTP();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-
-    // Save in-memory for instant, reliable verification
-    inMemorySignupOtps.set(cleanEmail, { otp, expiresAt });
-
-    // 4. Save to Firestore signup_otps collection (if available)
-    if (db) {
-      try {
-        await db.collection('signup_otps').doc(cleanEmail).set({
-          otp: otp,
-          expiresAt: expiresAt,
-          createdAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-      } catch (dbErr) {
-        console.warn("Firestore signup OTP save notice (using in-memory fallback):", dbErr.message);
-      }
-    }
-
-    // 5. Send Email via Transporter
+    // 3. Send the OTP by email
     const hasEmailConfig = !!((process.env.EMAIL_USER && process.env.EMAIL_PASS) || (process.env.SMTP_USER && process.env.SMTP_PASS));
     if (!hasEmailConfig) {
       console.warn("⚠️ SMTP credentials missing. Please set EMAIL_USER and EMAIL_PASS in server/.env");
@@ -205,6 +155,9 @@ app.post('/api/request-signup-otp', async (req, res) => {
         error: 'Email service not configured. Please add EMAIL_USER and EMAIL_PASS in server/.env to send real OTPs.'
       });
     }
+
+    const { otp, status, error } = signupOtps.issue(cleanEmail);
+    if (error) return res.status(status).json({ error });
 
     const transporter = getTransporter();
     const mailOptions = {
@@ -276,69 +229,46 @@ app.post('/api/request-signup-otp', async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// SIGNUP: CHECK WHETHER A MOBILE NUMBER IS ALREADY REGISTERED
+// ---------------------------------------------------------------------------
+app.post('/api/check-mobile', async (req, res) => {
+  const mobile = req.body?.mobile;
+  if (typeof mobile !== 'string' || !/^\d{10}$/.test(mobile)) {
+    return res.status(400).json({ error: 'A valid 10-digit mobile number is required.' });
+  }
+  if (!db) return res.status(503).json({ error: 'Database is not available.' });
+
+  try {
+    const snapshot = await db.collection('users').where('mobile', '==', mobile).limit(1).get();
+    res.json({ registered: !snapshot.empty });
+  } catch (error) {
+    console.error('Error checking mobile number:', error);
+    res.status(500).json({ error: 'Could not check the mobile number.' });
+  }
+});
+
+// ---------------------------------------------------------------------------
 // 2. SIGNUP: VERIFY EMAIL OTP
 // ---------------------------------------------------------------------------
 app.post('/api/verify-signup-otp', async (req, res) => {
-  const { email, otp } = req.body;
-  if (!email || !otp) {
-    return res.status(400).json({ error: 'Email and OTP are required.' });
-  }
+  const cleanEmail = cleanEmailOf(req.body?.email);
+  const otp = req.body?.otp;
+  if (!cleanEmail || !otp) return res.status(400).json({ error: 'Email and OTP are required.' });
 
-  const cleanEmail = email.trim().toLowerCase();
+  const failure = signupOtps.check(cleanEmail, otp);
+  if (failure) return res.status(failure.status).json({ error: failure.error });
 
-  try {
-    let record = inMemorySignupOtps.get(cleanEmail);
-    if (!record && db) {
-      try {
-        const docRef = db.collection('signup_otps').doc(cleanEmail);
-        const docSnap = await docRef.get();
-        if (docSnap.exists) {
-          record = docSnap.data();
-        }
-      } catch (err) {
-        console.warn("Firestore lookup notice:", err.message);
-      }
-    }
-
-    if (!record) {
-      return res.status(400).json({ error: 'No OTP requested for this email, or OTP has expired.' });
-    }
-
-    // Check code match
-    if (String(record.otp).trim() !== String(otp).trim()) {
-      return res.status(400).json({ error: 'Incorrect OTP code. Please check your email and try again.' });
-    }
-
-    // Check expiration
-    const expiresAt = record.expiresAt?.toDate ? record.expiresAt.toDate() : new Date(record.expiresAt);
-    if (new Date() > expiresAt) {
-      inMemorySignupOtps.delete(cleanEmail);
-      if (db) db.collection('signup_otps').doc(cleanEmail).delete().catch(() => {});
-      return res.status(400).json({ error: 'OTP has expired. Please request a new verification code.' });
-    }
-
-    // Success: Delete OTP doc so it cannot be reused
-    inMemorySignupOtps.delete(cleanEmail);
-    if (db) db.collection('signup_otps').doc(cleanEmail).delete().catch(() => {});
-
-    console.log(`[Signup OTP] Email verified successfully for: ${cleanEmail}`);
-    res.status(200).json({ message: 'Email verified successfully!' });
-  } catch (error) {
-    console.error('Error verifying signup OTP:', error);
-    res.status(500).json({ error: error.message || 'Failed to verify OTP.' });
-  }
+  signupOtps.remove(cleanEmail); // one use only
+  console.log(`[Signup OTP] Email verified successfully for: ${cleanEmail}`);
+  res.status(200).json({ message: 'Email verified successfully!' });
 });
 
 // ---------------------------------------------------------------------------
 // 3. FORGOT PASSWORD: REQUEST RESET OTP
 // ---------------------------------------------------------------------------
 app.post('/api/request-password-reset', async (req, res) => {
-  const { email } = req.body;
-  if (!email || !email.includes('@')) {
-    return res.status(400).json({ error: 'A valid email is required.' });
-  }
-
-  const cleanEmail = email.trim().toLowerCase();
+  const cleanEmail = cleanEmailOf(req.body?.email);
+  if (!cleanEmail) return res.status(400).json({ error: 'A valid email is required.' });
 
   try {
     // 1. Check if user exists in Firebase Auth
@@ -365,33 +295,16 @@ app.post('/api/request-password-reset', async (req, res) => {
       }
     }
 
-    // 2. Generate 6-digit OTP
-    const otp = generateOTP();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-
-    // Save in-memory for instant, reliable verification
-    inMemoryPasswordResets.set(cleanEmail, { otp, expiresAt });
-
-    // 3. Save to Firestore password_resets (if available)
-    if (db) {
-      try {
-        await db.collection('password_resets').doc(cleanEmail).set({
-          otp: otp,
-          expiresAt: expiresAt,
-          createdAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-      } catch (e) {
-        console.warn("Firestore password reset save notice:", e.message);
-      }
-    }
-
-    // 4. Send Email
+    // 2. Send the OTP by email
     const hasEmailConfig = !!((process.env.EMAIL_USER && process.env.EMAIL_PASS) || (process.env.SMTP_USER && process.env.SMTP_PASS));
     if (!hasEmailConfig) {
       return res.status(500).json({
         error: 'Email service not configured. Please add EMAIL_USER and EMAIL_PASS in server/.env to send reset OTPs.'
       });
     }
+
+    const { otp, status, error } = passwordResetOtps.issue(cleanEmail);
+    if (error) return res.status(status).json({ error });
 
     const transporter = getTransporter();
     const mailOptions = {
@@ -465,90 +378,35 @@ app.post('/api/request-password-reset', async (req, res) => {
 // 4. FORGOT PASSWORD: VERIFY RESET OTP
 // ---------------------------------------------------------------------------
 app.post('/api/verify-password-reset-otp', async (req, res) => {
-  const { email, otp } = req.body;
-  if (!email || !otp) {
-    return res.status(400).json({ error: 'Email and OTP are required.' });
-  }
+  const cleanEmail = cleanEmailOf(req.body?.email);
+  const otp = req.body?.otp;
+  if (!cleanEmail || !otp) return res.status(400).json({ error: 'Email and OTP are required.' });
 
-  const cleanEmail = email.trim().toLowerCase();
-
-  try {
-    let record = inMemoryPasswordResets.get(cleanEmail);
-    if (!record && db) {
-      try {
-        const resetDocRef = db.collection('password_resets').doc(cleanEmail);
-        const docSnap = await resetDocRef.get();
-        if (docSnap.exists) {
-          record = docSnap.data();
-        }
-      } catch (err) {}
-    }
-
-    if (!record) {
-      return res.status(400).json({ error: 'Invalid or expired OTP.' });
-    }
-
-    if (String(record.otp).trim() !== String(otp).trim()) {
-      return res.status(400).json({ error: 'Incorrect OTP. Please check your email and try again.' });
-    }
-
-    const expiresAt = record.expiresAt?.toDate ? record.expiresAt.toDate() : new Date(record.expiresAt);
-    if (new Date() > expiresAt) {
-      inMemoryPasswordResets.delete(cleanEmail);
-      if (db) db.collection('password_resets').doc(cleanEmail).delete().catch(() => {});
-      return res.status(400).json({ error: 'OTP has expired. Please request a new one.' });
-    }
-
-    res.status(200).json({ message: 'OTP verified successfully.' });
-  } catch (error) {
-    console.error('Error verifying password reset OTP:', error);
-    res.status(500).json({ error: error.message || 'Failed to verify OTP.' });
-  }
+  // The same code is checked again when the new password is saved, so it is not removed here
+  const failure = passwordResetOtps.check(cleanEmail, otp);
+  if (failure) return res.status(failure.status).json({ error: failure.error });
+  res.status(200).json({ message: 'OTP verified successfully.' });
 });
 
 // ---------------------------------------------------------------------------
 // 5. FORGOT PASSWORD: RESET PASSWORD WITH VERIFIED OTP
 // ---------------------------------------------------------------------------
 app.post('/api/verify-and-reset-password', async (req, res) => {
-  const { email, otp, newPassword } = req.body;
+  const cleanEmail = cleanEmailOf(req.body?.email);
+  const { otp, newPassword } = req.body || {};
 
-  if (!email || !otp || !newPassword) {
+  if (!cleanEmail || !otp || !newPassword) {
     return res.status(400).json({ error: 'Email, OTP, and new password are required.' });
   }
 
-  if (newPassword.length < 6) {
+  if (typeof newPassword !== 'string' || newPassword.length < 6) {
     return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
   }
 
-  const cleanEmail = email.trim().toLowerCase();
-
   try {
     // 1. Verify OTP
-    let record = inMemoryPasswordResets.get(cleanEmail);
-    if (!record && db) {
-      try {
-        const resetDocRef = db.collection('password_resets').doc(cleanEmail);
-        const docSnap = await resetDocRef.get();
-        if (docSnap.exists) {
-          record = docSnap.data();
-        }
-      } catch (err) {}
-    }
-
-    if (!record) {
-      return res.status(400).json({ error: 'Invalid or expired OTP.' });
-    }
-
-    if (String(record.otp).trim() !== String(otp).trim()) {
-      return res.status(400).json({ error: 'Incorrect OTP.' });
-    }
-
-    const expiresAt = record.expiresAt?.toDate ? record.expiresAt.toDate() : new Date(record.expiresAt);
-    if (new Date() > expiresAt) {
-      inMemoryPasswordResets.delete(cleanEmail);
-      if (db) db.collection('password_resets').doc(cleanEmail).delete().catch(() => {});
-      return res.status(400).json({ error: 'OTP has expired.' });
-    }
+    const failure = passwordResetOtps.check(cleanEmail, otp);
+    if (failure) return res.status(failure.status).json({ error: failure.error });
 
     // 2. Update user password in Firebase Auth
     try {
@@ -566,9 +424,8 @@ app.post('/api/verify-and-reset-password', async (req, res) => {
       throw authErr;
     }
 
-    // 3. Delete OTP doc to prevent reuse
-    inMemoryPasswordResets.delete(cleanEmail);
-    if (db) db.collection('password_resets').doc(cleanEmail).delete().catch(() => {});
+    // 3. One use only
+    passwordResetOtps.remove(cleanEmail);
 
     console.log(`[Password Reset] Password successfully updated for: ${cleanEmail}`);
     res.status(200).json({ message: 'Password has been successfully reset. You can now login.' });
@@ -579,87 +436,7 @@ app.post('/api/verify-and-reset-password', async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// 6. LIVE CLASSES REST API (FOR MOBILE APPS & WEB CLIENTS)
-// ---------------------------------------------------------------------------
-const DEFAULT_MOBILE_SAMPLE_CLASSES = [
-  {
-    id: 'default-live-1',
-    title: 'Quantitative Aptitude: Speed Maths & Short Tricks Live Session',
-    description: 'Join Sudhanshu Sir live for real-time problem solving, short tricks, and doubts discussion.',
-    educatorName: 'Sudhanshu Sir',
-    subject: 'Mathematics',
-    examCategory: 'SSC',
-    scheduledStartTime: new Date().toISOString(),
-    durationMinutes: 60,
-    streamProvider: 'jitsi',
-    roomName: 'examinant_maths_live_speed_tricks',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=800&auto=format&fit=crop',
-    status: 'live',
-    activeViewers: 248
-  },
-  {
-    id: 'default-live-2',
-    title: 'General Awareness: Current Affairs & Static GK Marathon',
-    description: 'Comprehensive static GK revision with top 100 expected questions for upcoming exam tiers.',
-    educatorName: 'Dr. Ananya Sharma',
-    subject: 'General Awareness',
-    examCategory: 'Railway',
-    scheduledStartTime: new Date(Date.now() + 3600000 * 4).toISOString(),
-    durationMinutes: 90,
-    streamProvider: 'jitsi',
-    roomName: 'examinant_gk_marathon_session',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=800&auto=format&fit=crop',
-    status: 'upcoming',
-    activeViewers: 0
-  }
-];
-
-// Endpoint to get list of all live and upcoming classes for Mobile App
-app.get('/api/live-classes', async (req, res) => {
-  try {
-    if (db) {
-      const snap = await db.collection('live_classes').get();
-      if (!snap.empty) {
-        const list = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        list.sort((a, b) => {
-          if (a.status === 'live' && b.status !== 'live') return -1;
-          if (b.status === 'live' && a.status !== 'live') return 1;
-          return new Date(a.scheduledStartTime || 0).getTime() - new Date(b.scheduledStartTime || 0).getTime();
-        });
-        return res.status(200).json({ success: true, count: list.length, classes: list });
-      }
-    }
-    return res.status(200).json({ success: true, count: DEFAULT_MOBILE_SAMPLE_CLASSES.length, classes: DEFAULT_MOBILE_SAMPLE_CLASSES });
-  } catch (err) {
-    console.error('Error fetching live classes API:', err);
-    return res.status(500).json({ success: false, error: err.message, classes: DEFAULT_MOBILE_SAMPLE_CLASSES });
-  }
-});
-
-// Endpoint to get details of a specific live class
-app.get('/api/live-classes/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    if (id.startsWith('default-live-')) {
-      const found = DEFAULT_MOBILE_SAMPLE_CLASSES.find(c => c.id === id);
-      if (found) return res.status(200).json({ success: true, class: found });
-    }
-
-    if (db) {
-      const docSnap = await db.collection('live_classes').doc(id).get();
-      if (docSnap.exists) {
-        return res.status(200).json({ success: true, class: { id: docSnap.id, ...docSnap.data() } });
-      }
-    }
-    return res.status(404).json({ success: false, message: 'Live class not found' });
-  } catch (err) {
-    console.error('Error fetching live class by ID API:', err);
-    return res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-// ---------------------------------------------------------------------------
-// 7. JITSI / 8x8 JAAS ENTERPRISE VIRTUAL CLASSROOM TOKEN GENERATION
+// 6. LIVE CLASSES AND 8x8 JAAS TOKENS (MOBILE APP & WEBSITE), see liveRoutes.js
 // ---------------------------------------------------------------------------
 const getJaasPrivateKey = () => {
   if (process.env.JAAS_PRIVATE_KEY) {
@@ -676,113 +453,15 @@ const getJaasPrivateKey = () => {
   return null;
 };
 
-const sanitizeRoomName = (roomName, classId) => {
-  let base = (roomName || classId || 'virtual_classroom').toLowerCase().trim();
-  if (base.includes('/')) {
-    base = base.split('/').pop() || base;
-  }
-  base = base.replace(/^vpaas-magic-cookie-[a-f0-9]+_?/, '');
-  const cleaned = base.replace(/[^a-z0-9_-]/g, '_').replace(/_+/g, '_').substring(0, 50);
-  return cleaned.startsWith('examinant_') ? cleaned : `examinant_${cleaned}`;
-};
-
-app.post('/api/live-token', async (req, res) => {
-  try {
-    const { 
-      roomId, 
-      classId, 
-      userId, 
-      userName, 
-      userEmail, 
-      userAvatar, 
-      isInstructor 
-    } = req.body;
-
-    const rawRoom = roomId || classId || 'virtual_classroom';
-    const cleanRoom = sanitizeRoomName(rawRoom, classId);
-
-    const jaasAppId = process.env.JAAS_APP_ID;
-    const jaasApiKeyId = process.env.JAAS_API_KEY_ID;
-    const jaasPrivateKey = getJaasPrivateKey();
-
-    // If 8x8 JaaS RSA-256 keys are configured
-    if (jaasAppId && jaasApiKeyId && jaasPrivateKey) {
-      const now = Math.floor(Date.now() / 1000);
-      const isTeacher = Boolean(isInstructor);
-      
-      let finalDisplayName = userName ? userName.trim() : (isTeacher ? 'Instructor' : 'Student');
-      if (isTeacher) {
-        if (!finalDisplayName.includes('(Host)')) {
-          finalDisplayName = `${finalDisplayName} (Host)`;
-        }
-      }
-
-      // Generate guaranteed unique participant session ID so duplicate tabs/users never collide in WebRTC bridge
-      const sessionSuffix = `${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 6)}`;
-      const uniqueParticipantId = userId ? `${userId}_${sessionSuffix}` : `user_${sessionSuffix}`;
-
-      const payload = {
-        aud: 'jitsi',
-        iss: 'chat',
-        iat: now,
-        exp: now + 10800, // 3 hours validity
-        nbf: now - 10,
-        sub: jaasAppId,
-        room: '*',
-        context: {
-          features: {
-            livestreaming: isTeacher ? 'true' : 'false',
-            recording: isTeacher ? 'true' : 'false',
-            transcription: 'false',
-            'outbound-call': 'false'
-          },
-          user: {
-            id: uniqueParticipantId,
-            name: finalDisplayName,
-            email: userEmail ? String(userEmail) : '',
-            avatar: userAvatar || '',
-            moderator: isTeacher ? 'true' : 'false'
-          }
-        }
-      };
-
-      const token = jwt.sign(payload, jaasPrivateKey, {
-        algorithm: 'RS256',
-        header: {
-          alg: 'RS256',
-          typ: 'JWT',
-          kid: jaasApiKeyId
-        }
-      });
-
-      return res.status(200).json({
-        success: true,
-        token,
-        mode: 'jaas',
-        domain: '8x8.vc',
-        appId: jaasAppId,
-        roomName: `${jaasAppId}/${cleanRoom}`,
-        isInstructor: isTeacher
-      });
-    }
-
-    // High-reliability Fallback (meet.jit.si) when 8x8 JaaS key is not yet set
-    return res.status(200).json({
-      success: true,
-      token: null,
-      mode: 'jitsi_meet_direct',
-      domain: 'meet.jit.si',
-      roomName: cleanRoom,
-      isInstructor: Boolean(isInstructor),
-      notice: 'Using direct Jitsi Meet domain. Set JAAS_APP_ID, JAAS_API_KEY_ID and JAAS_PRIVATE_KEY in .env for custom 8x8 JaaS.'
-    });
-  } catch (error) {
-    console.error('Error generating live classroom token:', error);
-    res.status(500).json({ 
-      error: error.message || 'Failed to generate live classroom token.' 
-    });
-  }
-});
+app.use('/api', createLiveRouter({
+  db,
+  verifyIdToken: (idToken) => admin.auth().verifyIdToken(idToken),
+  getJaasConfig: () => ({
+    appId: process.env.JAAS_APP_ID,
+    keyId: process.env.JAAS_API_KEY_ID,
+    privateKey: getJaasPrivateKey()
+  })
+}));
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {

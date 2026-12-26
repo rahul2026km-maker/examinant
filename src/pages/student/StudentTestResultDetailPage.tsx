@@ -7,6 +7,9 @@ import {
 import { db } from '../../firebase';
 import { doc, getDoc, collection, query, where, documentId, getDocs } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
+import type { OMRQuestionMapping } from '../../types/omr.types';
+import { loadOmrMappings } from '../../services/omrMappingService';
+import { getMarkingScheme, isAnswerCorrect, isBlankAnswer, mappingsToDigitalQuestions } from '../../utils/omrAnswers';
 
 interface Question {
     id: string;
@@ -23,6 +26,8 @@ interface Question {
     chapter?: string;
     unit?: string;
     examCategory?: string;
+    marksCorrect?: number; // Set only for OMR tests, where marks vary by section
+    marksWrong?: number;
 }
 
 interface AttemptData {
@@ -47,7 +52,7 @@ interface TestData {
         totalQuestions: number;
         sections: { name: string; questionStartIndex: number; questionEndIndex: number; questionCount: number; marksCorrect?: number; marksWrong?: number }[];
     };
-    questionMappings?: { serialNumber: number; correctOption: string; subject?: string }[];
+    questionMappings?: OMRQuestionMapping[];
     settings?: {
         marksPerQuestion?: number;
         negativeMarking?: number;
@@ -103,41 +108,15 @@ const StudentTestResultDetailPage = () => {
                                         name: 'General Section', 
                                         questionStartIndex: 1, 
                                         questionEndIndex: totalQuestions, 
-                                        questionCount: totalQuestions 
+                                        questionCount: totalQuestions,
+                                        ...getMarkingScheme(tData.settings)
                                     }
                                 ]
                             };
-                            
-                            // If OMR mappings are also missing (likely for a digital test taken as OMR),
-                            // and we have question IDs, try to fetch some mapping info
-                            if (!tData.questionMappings && (tData as any).questionIds?.length > 0) {
-                                const qIds = (tData as any).questionIds;
-                                const loadedQs: any[] = [];
-                                
-                                // Batched Fetching
-                                const chunks = [];
-                                for (let i = 0; i < qIds.length; i += 30) {
-                                    chunks.push(qIds.slice(i, i + 30));
-                                }
-                                
-                                for (const chunk of chunks) {
-                                    const q = query(collection(db, 'questions'), where(documentId(), 'in', chunk));
-                                    const snapshot = await getDocs(q);
-                                    snapshot.docs.forEach(d => loadedQs.push({ id: d.id, ...d.data() }));
-                                }
-
-                                tData.questionMappings = qIds.map((id: string, index: number) => {
-                                    const q = loadedQs.find(ql => ql.id === id);
-                                    if (q) {
-                                        return {
-                                            serialNumber: index + 1,
-                                            correctOption: String(q.correctAnswer),
-                                            subject: q.subject
-                                        };
-                                    }
-                                    return { serialNumber: index + 1, correctOption: '' };
-                                });
-                            }
+                        }
+                        // A digital test taken as OMR has no answer sheet of its own
+                        if (!tData.questionMappings?.length && (tData as any).questionIds?.length > 0) {
+                            tData.questionMappings = await loadOmrMappings((tData as any).questionIds);
                         }
                         setTestData(tData);
                     } else {
@@ -146,15 +125,7 @@ const StudentTestResultDetailPage = () => {
                         
                         // If it's an OMR test taken digitally, useMappings to simulate question list
                         if (questionIds.length === 0 && tData.questionMappings?.length) {
-                            const loadedQuestions = tData.questionMappings.map(m => ({
-                                id: `omr-${m.serialNumber}`,
-                                text: (m as any).questionText || `Question ${m.serialNumber}`,
-                                options: (m as any).options || ['Option A', 'Option B', 'Option C', 'Option D'],
-                                correctAnswer: (m as any).correctOption || 'A',
-                                subject: m.subject || 'General',
-                                type: 'MCQ'
-                            } as Question));
-                            setQuestions(loadedQuestions);
+                            setQuestions(mappingsToDigitalQuestions(tData.questionMappings, tData.omrTemplate?.sections));
                         } else if (questionIds.length > 0) {
                             // Standard Digital Path - Optimized with Batched Fetching
                             const loadedQuestions: Question[] = [];
@@ -217,9 +188,9 @@ const StudentTestResultDetailPage = () => {
     const getAnswerStatus = (questionIndex: number, question: Question) => {
         const userAnswer = attempt?.answers[questionIndex];
 
-        if (userAnswer === undefined || userAnswer === null || userAnswer === '') return 'unattempted';
+        if (isBlankAnswer(userAnswer)) return 'unattempted';
 
-        if (String(userAnswer) === String(question.correctAnswer)) return 'correct';
+        if (isAnswerCorrect(userAnswer, question.correctAnswer)) return 'correct';
         return 'incorrect';
     };
 
@@ -367,8 +338,8 @@ const StudentTestResultDetailPage = () => {
                                     const mapping = testData.questionMappings?.find(m => m.serialNumber === qNumber);
                                     const correctOption = mapping?.correctOption;
                                     const studentAnswer = attempt.answers[qNumber];
-                                    const isCorrect = String(studentAnswer) === String(correctOption);
-                                    const isUnattempted = !studentAnswer;
+                                    const isUnattempted = isBlankAnswer(studentAnswer);
+                                    const isCorrect = !isUnattempted && isAnswerCorrect(studentAnswer, correctOption);
 
                                     return (
                                         <div key={qNumber} className="flex flex-col items-center p-4 rounded-2xl border border-[#17274B] bg-[#070D1E]">
@@ -455,10 +426,10 @@ const StudentTestResultDetailPage = () => {
                                 qMarksCorrect = section.marksCorrect ?? 4;
                                 qMarksWrong = section.marksWrong ?? -1;
                             }
-                        } else if (testData?.settings) {
-                            qMarksCorrect = testData.settings.marksPerQuestion ?? 4;
-                            const rawNeg = testData.settings.negativeMarking ?? -1;
-                            qMarksWrong = rawNeg > 0 ? -rawNeg : rawNeg;
+                        } else {
+                            const scheme = getMarkingScheme(testData?.settings);
+                            qMarksCorrect = q.marksCorrect ?? scheme.marksCorrect;
+                            qMarksWrong = q.marksWrong ?? scheme.marksWrong;
                         }
 
                         return (

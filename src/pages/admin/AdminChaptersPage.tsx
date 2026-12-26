@@ -301,26 +301,26 @@ const AdminChaptersPage = () => {
 
     return (
         <motion.div
-            className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-8"
+            className="max-w-7xl mx-auto space-y-8"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
         >
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-800">Manage Chapters</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Manage Chapters</h1>
                     <p className="text-slate-500 mt-1">Create and organize topics for test creation</p>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
                     <button
                         onClick={() => downloadTemplate('chapters')}
-                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors"
+                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-white text-slate-700 border border-slate-200 font-semibold rounded-xl hover:bg-slate-50 transition-colors"
                     >
                         <Download size={18} /> Template
                     </button>
                     <button
                         onClick={() => setIsImporting(true)}
-                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-purple-600 text-white font-semibold rounded-xl hover:bg-purple-700 transition-colors"
+                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-white text-slate-700 border border-slate-200 font-semibold rounded-xl hover:bg-slate-50 transition-colors"
                     >
                         <Upload size={18} /> Import CSV
                     </button>
@@ -346,7 +346,7 @@ const AdminChaptersPage = () => {
                         const count = chapters.filter(t => t.subject === subject).length;
                         // Dynamic color selection based on index to ensure variety
                         const colors = [
-                            { bg: 'from-green-50 to-emerald-50', border: 'border-green-200', text: 'text-green-600' },
+                            { bg: 'from-green-50 to-emerald-50', border: 'border-green-200', text: 'text-green-700' },
                             { bg: 'from-purple-50 to-violet-50', border: 'border-purple-200', text: 'text-purple-600' },
                             { bg: 'from-orange-50 to-amber-50', border: 'border-orange-200', text: 'text-orange-600' },
                             { bg: 'from-rose-50 to-pink-50', border: 'border-rose-200', text: 'text-rose-600' },
@@ -390,7 +390,7 @@ const AdminChaptersPage = () => {
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="md:col-span-2 relative">
-                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                         <input
                             type="text"
                             placeholder="Search topics..."
@@ -448,14 +448,14 @@ const AdminChaptersPage = () => {
                                 <div className="flex gap-2">
                                     <button
                                         onClick={() => handleEdit(chapter)}
-                                        className="text-slate-400 hover:text-blue-600 transition-colors p-1.5 hover:bg-blue-50 rounded-lg"
+                                        className="text-slate-500 hover:text-blue-600 transition-colors p-1.5 hover:bg-blue-50 rounded-lg"
                                         title="Edit chapter"
                                     >
                                         <Edit2 size={18} />
                                     </button>
                                     <button
                                         onClick={() => handleDelete(chapter.id)}
-                                        className="text-slate-400 hover:text-red-600 transition-colors p-1.5 hover:bg-red-50 rounded-lg"
+                                        className="text-slate-500 hover:text-red-600 transition-colors p-1.5 hover:bg-red-50 rounded-lg"
                                         title="Delete chapter"
                                     >
                                         <Trash2 size={18} />
@@ -531,8 +531,8 @@ const AdminChaptersPage = () => {
                         >
                             <div className="p-6 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white z-10">
                                 <h2 className="text-xl font-bold text-slate-800">Create New Topic</h2>
-                                <button onClick={() => setIsCreating(false)}>
-                                    <X size={24} className="text-slate-400 hover:text-slate-600" />
+                                <button aria-label="Close" onClick={() => setIsCreating(false)}>
+                                    <X size={24} className="text-slate-500 hover:text-slate-600" />
                                 </button>
                             </div>
 
@@ -704,11 +704,11 @@ const AdminChaptersPage = () => {
                         >
                             <div className="p-6 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white z-10">
                                 <h2 className="text-xl font-bold text-slate-800">Edit Chapter</h2>
-                                <button onClick={() => {
+                                <button aria-label="Close" onClick={() => {
                                     setIsEditing(false);
                                     setEditingChapter(null);
                                 }}>
-                                    <X size={24} className="text-slate-400 hover:text-slate-600" />
+                                    <X size={24} className="text-slate-500 hover:text-slate-600" />
                                 </button>
                             </div>
 
@@ -878,8 +878,8 @@ const AdminChaptersPage = () => {
                                     <h2 className="text-xl font-bold text-slate-800">Import Chapters from CSV</h2>
                                     <p className="text-sm text-slate-500 mt-1">Upload a CSV file to bulk import chapters</p>
                                 </div>
-                                <button onClick={() => { setIsImporting(false); setParsedRows([]); setValidationResults(new Map()); setMissingSubjects([]); setImportFile(null); }}>
-                                    <X size={24} className="text-slate-400" />
+                                <button aria-label="Close" onClick={() => { setIsImporting(false); setParsedRows([]); setValidationResults(new Map()); setMissingSubjects([]); setImportFile(null); }}>
+                                    <X size={24} className="text-slate-500" />
                                 </button>
                             </div>
 
@@ -941,10 +941,10 @@ const AdminChaptersPage = () => {
                                                              {/* Excel Header Toolbar */}
                                                              <div className="bg-[#107c41] text-white px-3 py-2 text-xs font-semibold flex items-center justify-between border-b border-emerald-700">
                                                                  <div className="flex items-center gap-2">
-                                                                     <span className="bg-white text-[#107c41] px-1 rounded text-[9px] font-bold">XLSX</span>
+                                                                     <span className="bg-white text-[#107c41] px-1 rounded text-xs font-bold">XLSX</span>
                                                                      <span>chapters_template.csv — Excel Grid View</span>
                                                                  </div>
-                                                                 <span className="text-[10px] opacity-75">Comma-Separated (CSV)</span>
+                                                                 <span className="text-xs opacity-75">Comma-Separated (CSV)</span>
                                                              </div>
 
                                                              {/* Excel Grid Layout */}
@@ -977,51 +977,51 @@ const AdminChaptersPage = () => {
                                                                      <tbody className="divide-y divide-slate-100 text-slate-700">
                                                                          {/* Row 2: Biology Chapter */}
                                                                          <tr>
-                                                                             <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-400 font-sans font-medium">2</td>
+                                                                             <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-600 font-sans font-medium">2</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 font-sans font-semibold text-slate-800">Biomolecules</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 bg-rose-50 text-rose-800 font-semibold font-sans">Biology</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 font-sans">Unit 1</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 truncate max-w-[180px] font-sans">Detailed study of biomolecules and enzymes</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 truncate max-w-[150px] font-sans">Amino Acids|Proteins|Lipids|Enzymes</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 font-sans text-center">Medium</td>
-                                                                             <td className="px-3 py-1.5 font-sans text-center text-green-600 font-semibold">active</td>
+                                                                             <td className="px-3 py-1.5 font-sans text-center text-green-700 font-semibold">active</td>
                                                                          </tr>
                                                                          {/* Row 3: Chemistry Chapter */}
                                                                          <tr>
-                                                                             <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-400 font-sans font-medium">3</td>
+                                                                             <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-600 font-sans font-medium">3</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 font-sans font-semibold text-slate-800">Structure of Atom</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 bg-emerald-50 text-emerald-800 font-semibold font-sans">Chemistry</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 font-sans">Unit 1</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 truncate max-w-[180px] font-sans">Atomic structure and chemical theories</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 truncate max-w-[150px] font-sans">Bohr Model|Rutherford Model|Quantum Numbers</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 font-sans text-center">Medium</td>
-                                                                             <td className="px-3 py-1.5 font-sans text-center text-green-600 font-semibold">active</td>
+                                                                             <td className="px-3 py-1.5 font-sans text-center text-green-700 font-semibold">active</td>
                                                                          </tr>
                                                                          {/* Row 4: Physics Chapter */}
                                                                          <tr>
-                                                                             <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-400 font-sans font-medium">4</td>
+                                                                             <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-600 font-sans font-medium">4</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 font-sans font-semibold text-slate-800">Laws of Motion</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 bg-blue-50 text-blue-800 font-semibold font-sans">Physics</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 font-sans">Unit 2</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 truncate max-w-[180px] font-sans">Newtonian mechanics and force dynamics</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 truncate max-w-[150px] font-sans">Newton's First Law|Friction|Circular Motion</td>
                                                                              <td className="px-3 py-1.5 border-r border-slate-200 font-sans text-center">Hard</td>
-                                                                             <td className="px-3 py-1.5 font-sans text-center text-green-600 font-semibold">active</td>
+                                                                             <td className="px-3 py-1.5 font-sans text-center text-green-700 font-semibold">active</td>
                                                                          </tr>
                                                                      </tbody>
                                                                  </table>
                                                              </div>
                                                              {/* Excel Footer Sheet Tabs */}
-                                                             <div className="bg-slate-100 border-t border-slate-200 px-3 py-1 flex items-center gap-1.5 text-[10px] text-slate-600">
+                                                             <div className="bg-slate-100 border-t border-slate-200 px-3 py-1 flex items-center gap-1.5 text-xs text-slate-600">
                                                                  <div className="bg-white border-x border-t border-slate-300 text-emerald-700 px-3 py-1 font-bold rounded-t shadow-sm">
                                                                      Sheet1
                                                                  </div>
                                                                  <span className="opacity-40">|</span>
-                                                                 <span className="cursor-pointer hover:underline text-slate-400 font-bold px-1">+</span>
+                                                                 <span className="cursor-pointer hover:underline text-slate-500 font-bold px-1">+</span>
                                                              </div>
                                                          </div>
 
-                                                         <div className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed">
+                                                         <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed">
                                                              💡 <strong>Key Notice:</strong> Use a vertical pipe (<code>|</code>) character in the <code className="bg-slate-200 px-1 rounded">topics</code> column to separate multiple sub-topics in a single chapter row. Missing subjects will be auto-detected and can be instantly created!
                                                          </div>
                                                      </div>
@@ -1030,32 +1030,32 @@ const AdminChaptersPage = () => {
                                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                                                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                              <span className="font-bold text-blue-700 block mb-1">name</span>
-                                                             <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
+                                                             <span className="text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
                                                              <p className="text-slate-600">The chapter or category name (e.g. Biomolecules).</p>
                                                          </div>
                                                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                              <span className="font-bold text-blue-700 block mb-1">subject</span>
-                                                             <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
+                                                             <span className="text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
                                                              <p className="text-slate-600">Must be an existing subject in your system database. You can auto-create missing subjects below.</p>
                                                          </div>
                                                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                              <span className="font-bold text-blue-700 block mb-1">unit</span>
-                                                             <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Optional</span>
+                                                             <span className="text-xs bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Optional</span>
                                                              <p className="text-slate-600">The unit name or number (e.g. Unit 1).</p>
                                                          </div>
                                                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                              <span className="font-bold text-blue-700 block mb-1">description</span>
-                                                             <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
+                                                             <span className="text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
                                                              <p className="text-slate-600">A detailed description of what is covered in this chapter.</p>
                                                          </div>
                                                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                              <span className="font-bold text-blue-700 block mb-1">topics</span>
-                                                             <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
+                                                             <span className="text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
                                                              <p className="text-slate-600">Sub-topics within the chapter, separated by a vertical pipe <code>|</code> character.</p>
                                                          </div>
                                                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                              <span className="font-bold text-blue-700 block mb-1">difficulty</span>
-                                                             <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Optional</span>
+                                                             <span className="text-xs bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Optional</span>
                                                              <p className="text-slate-600">Must be Easy, Medium, or Hard. Defaults to Medium.</p>
                                                          </div>
                                                      </div>
@@ -1087,7 +1087,7 @@ const AdminChaptersPage = () => {
                                                      <div className="text-xs font-semibold text-slate-700">
                                                          {importFile ? importFile.name : 'Choose Chapters CSV file'}
                                                      </div>
-                                                     <div className="text-[10px] text-slate-400">
+                                                     <div className="text-xs text-slate-500">
                                                          {importFile ? `${(importFile.size / 1024).toFixed(1)} KB` : 'or drag and drop here'}
                                                      </div>
                                                  </div>
@@ -1100,12 +1100,12 @@ const AdminChaptersPage = () => {
                                                          <h4 className="font-bold text-amber-950 flex items-center gap-1.5 text-xs">
                                                              <AlertTriangle size={16} className="text-amber-600" /> Registry Additions Detected
                                                          </h4>
-                                                         <p className="text-[10px] text-amber-800 mt-1">
+                                                         <p className="text-xs text-amber-800 mt-1">
                                                              This CSV refers to new subjects. Select the button below to register them in the database instantly:
                                                          </p>
                                                          <div className="flex flex-wrap gap-1 mt-2">
                                                              {missingSubjects.map(sub => (
-                                                                 <span key={sub} className="px-2 py-0.5 bg-rose-100 text-rose-800 rounded text-[9px] font-bold border border-rose-200 flex items-center gap-0.5">
+                                                                 <span key={sub} className="px-2 py-0.5 bg-rose-100 text-rose-800 rounded text-xs font-bold border border-rose-200 flex items-center gap-0.5">
                                                                      Subject: {sub}
                                                                  </span>
                                                              ))}
@@ -1158,7 +1158,7 @@ const AdminChaptersPage = () => {
                                                             <tr key={index} className={validation?.valid ? 'bg-green-50/50' : 'bg-red-50/50'}>
                                                                 <td className="px-3 py-2">
                                                                     {validation?.valid ? (
-                                                                        <span className="text-green-600 font-bold">✓</span>
+                                                                        <span className="text-green-700 font-bold">✓</span>
                                                                     ) : (
                                                                         <span className="text-red-600 font-bold">✗</span>
                                                                     )}

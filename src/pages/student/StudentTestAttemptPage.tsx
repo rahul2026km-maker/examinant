@@ -7,6 +7,7 @@ import {
 import { db } from '../../firebase';
 import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
+import { getMarkingScheme, isAnswerCorrect, isBlankAnswer, mappingsToDigitalQuestions } from '../../utils/omrAnswers';
 
 interface Question {
     id: string;
@@ -20,6 +21,8 @@ interface Question {
     unit?: string;
     type: 'MCQ' | 'Numerical';
     section: 'A' | 'B'; // Added for JEE Mains structure
+    marksCorrect?: number; // Set only for OMR tests, where marks vary by section
+    marksWrong?: number;
 }
 
 interface TestData {
@@ -111,16 +114,7 @@ const StudentTestAttemptPage = () => {
                                 });
                         } else if (questionMappings.length > 0) {
                             // Convert OMR Mappings to Interactive Questions
-                            fullQuestions = questionMappings.map((m: any) => ({
-                                id: `omr-${m.serialNumber}`,
-                                text: m.questionText || `Question ${m.serialNumber}`,
-                                options: m.options || ['Option A', 'Option B', 'Option C', 'Option D'],
-                                correctAnswer: m.correctAnswer || 'A',
-                                subject: m.subject || 'General',
-                                chapter: m.chapter || 'OMR Test',
-                                type: 'MCQ',
-                                section: m.sectionId || 'A'
-                            } as Question));
+                            fullQuestions = mappingsToDigitalQuestions(questionMappings, rawData.omrTemplate?.sections);
                         }
 
                         const data: TestData = {
@@ -128,7 +122,7 @@ const StudentTestAttemptPage = () => {
                             title: rawData.name,
                             questions: fullQuestions,
                             duration: rawData.settings?.duration || rawData.duration || 180,
-                            testPattern: rawData.testPattern || (fullQuestions.some(q => q.type === 'Numerical') ? 'JEE_MAINS' : 'STANDARD'),
+                            testPattern: rawData.testPattern || (questionIds.length > 0 && fullQuestions.some(q => q.type === 'Numerical') ? 'JEE_MAINS' : 'STANDARD'),
                             enableSectionTimers: rawData.settings?.enableSectionTimers || false,
                             sectionDurations: rawData.settings?.sectionDurations || {},
                             settings: rawData.settings
@@ -404,9 +398,8 @@ const StudentTestAttemptPage = () => {
             let correctCount = 0;
             let attemptedCount = 0;
 
-            const marksPerQuestion = testData.settings?.marksPerQuestion !== undefined ? Number(testData.settings.marksPerQuestion) : 4;
-            const rawNegative = testData.settings?.negativeMarking !== undefined ? Number(testData.settings.negativeMarking) : -1;
-            const negativeMarking = rawNegative > 0 ? -rawNegative : rawNegative;
+            const scheme = getMarkingScheme(testData.settings);
+            let totalMarks = 0;
 
             const sectionWise: Record<string, { score: number; correct: number; wrong: number; unattempted: number; maxScore: number }> = {};
 
@@ -428,11 +421,14 @@ const StudentTestAttemptPage = () => {
                     return; // Skip this question in scoring
                 }
 
+                const marksPerQuestion = q.marksCorrect ?? scheme.marksCorrect;
+                const negativeMarking = q.marksWrong ?? scheme.marksWrong;
                 sectionWise[subject].maxScore += marksPerQuestion;
+                totalMarks += marksPerQuestion;
 
-                if (answers[idx] !== undefined) {
+                if (!isBlankAnswer(answers[idx])) {
                     attemptedCount++;
-                    if (String(answers[idx]) === String(q.correctAnswer)) {
+                    if (isAnswerCorrect(answers[idx], q.correctAnswer)) {
                         score += marksPerQuestion;
                         correctCount++;
                         sectionWise[subject].score += marksPerQuestion;
@@ -451,6 +447,8 @@ const StudentTestAttemptPage = () => {
                 testId: testData.id,
                 testTitle: testData.title,
                 score: score,
+                // OMR tests set marks per section, so result pages cannot assume 4 per question
+                ...(testData.questions.some(q => q.marksCorrect !== undefined) ? { totalMarks } : {}),
                 totalQuestions: testData.questions.length,
                 correctAnswers: correctCount,
                 attemptedQuestions: attemptedCount,
@@ -492,6 +490,11 @@ const StudentTestAttemptPage = () => {
 
     if (!testData) return <div>Test failed to load.</div>;
 
+    const defaultScheme = getMarkingScheme(testData.settings);
+    const markingSchemes = Array.from(new Set(testData.questions.map(q =>
+        `+${q.marksCorrect ?? defaultScheme.marksCorrect} / ${q.marksWrong ?? defaultScheme.marksWrong}`
+    )));
+
     // Instructions Overlay
     if (showInstructions) {
         return (
@@ -522,7 +525,7 @@ const StudentTestAttemptPage = () => {
                                 </div>
                                 <div className="bg-slate-50 p-4 rounded-lg">
                                     <div className="text-2xl font-bold text-purple-600">
-                                        +{testData.settings?.marksPerQuestion || 4} / {testData.settings?.negativeMarking || -1}
+                                        {markingSchemes.length === 1 ? markingSchemes[0] : 'By section'}
                                     </div>
                                     <div className="text-sm text-slate-600">Marking Scheme</div>
                                 </div>

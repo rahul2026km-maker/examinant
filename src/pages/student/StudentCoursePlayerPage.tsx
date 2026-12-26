@@ -11,6 +11,7 @@ import { entitlementService } from '../../services/entitlementService';
 import { progressService } from '../../services/progressService';
 import { certificateService } from '../../services/certificateService';
 import type { Course, CourseModule, Lesson, LessonProgress } from '../../types/course.types';
+import { sortCurriculumBySubject } from '../../utils/batchCurriculum';
 import VideoPlayer from '../../components/common/VideoPlayer';
 
 const StudentCoursePlayerPage = () => {
@@ -57,7 +58,7 @@ const StudentCoursePlayerPage = () => {
             }
 
             // Fetch curriculum
-            const curr = await curriculumService.getAllCourseLessons(courseId);
+            const curr = sortCurriculumBySubject(await curriculumService.getAllCourseLessons(courseId), c.subjects);
             setCurriculum(curr);
 
             // Fetch progress map
@@ -229,7 +230,7 @@ const StudentCoursePlayerPage = () => {
                         {curriculum.map(({ module, lessons }, mIdx) => (
                             <div key={module.id} className="space-y-2">
                                 <h3 className="text-xs font-black text-slate-400 uppercase tracking-wider">
-                                    Module {mIdx + 1}: {module.title}
+                                    {module.subject || `Module ${mIdx + 1}`}: {module.title}
                                 </h3>
                                 <div className="space-y-1">
                                     {lessons.map(l => {

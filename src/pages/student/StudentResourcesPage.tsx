@@ -6,18 +6,12 @@ import { collection, onSnapshot, query } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
 import { loadRazorpay } from '../../utils/razorpay';
 import { marketplaceService } from '../../services/marketplaceService';
+import { batchContentService } from '../../services/batchContentService';
+import { resourcePackageService } from '../../services/resourcePackageService';
+import { RESOURCE_CATEGORY_LABELS } from '../../types/resource.types';
+import type { ResourcePackage, StudyResource } from '../../types/resource.types';
 
-interface Resource {
-    id: string;
-    title: string;
-    description: string;
-    type: 'pdf' | 'video' | 'link';
-    category: string;
-    url: string;
-    isFree: boolean;
-    price?: number;
-    createdAt: any;
-}
+type Resource = StudyResource;
 
 const StudentResourcesPage = () => {
     const authContext = useAuth();
@@ -28,6 +22,22 @@ const StudentResourcesPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [buyingId, setBuyingId] = useState<string | null>(null);
+    const [packages, setPackages] = useState<ResourcePackage[]>([]);
+    const [batchPackageIds, setBatchPackageIds] = useState<Set<string>>(new Set());
+    const [openPackageId, setOpenPackageId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!currentUser) return;
+        batchContentService.getIncludedContent(currentUser.uid)
+            .then(content => setBatchPackageIds(content.resourcePackageIds))
+            .catch(error => console.error("Error loading resources included in batches:", error));
+        return resourcePackageService.subscribe(setPackages);
+    }, [currentUser]);
+
+    const hasPackage = (pkg: ResourcePackage) => pkg.isFree || purchasedIds.has(pkg.id) || batchPackageIds.has(pkg.id);
+    const visiblePackages = packages.filter(pkg =>
+        (pkg.status === 'published' || purchasedIds.has(pkg.id) || batchPackageIds.has(pkg.id)) &&
+        pkg.title.toLowerCase().includes(searchTerm.toLowerCase()));
 
     useEffect(() => {
         if (!currentUser) return;
@@ -59,7 +69,7 @@ const StudentResourcesPage = () => {
         };
     }, [currentUser]);
 
-    const handleBuy = async (resource: Resource) => {
+    const handleBuy = async (resource: { id: string; title: string; price?: number }) => {
         if (!currentUser) return;
         setBuyingId(resource.id);
         try {
@@ -77,14 +87,14 @@ const StudentResourcesPage = () => {
                 name: 'Examinant',
                 description: `Unlock ${resource.title}`,
                 image: 'https://examinantt.web.app/logo192.png',
-                handler: async function (_response: any) {
+                handler: async function (response: any) {
                     try {
                         await marketplaceService.enrollInItem(currentUser.uid, {
                             id: resource.id,
                             title: resource.title,
                             price: resource.price || 0,
                             type: 'resource'
-                        });
+                        }, response.razorpay_payment_id);
                     } catch (err) {
                         console.error("Enrollment error:", err);
                     }
@@ -105,9 +115,11 @@ const StudentResourcesPage = () => {
         }
     };
 
-    const categories = ['All', ...Array.from(new Set(resources.map((r: Resource) => r.category)))];
+    // Files of a package are listed inside it. One bought before it was packaged stays in the main list.
+    const separateResources = resources.filter(r => !r.packageId || purchasedIds.has(r.id));
+    const categories = ['All', ...Array.from(new Set(separateResources.map((r: Resource) => r.category)))];
 
-    const filteredResources = resources.filter((item: Resource) => {
+    const filteredResources = separateResources.filter((item: Resource) => {
         const matchesSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
             item.description.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
@@ -166,6 +178,59 @@ const StudentResourcesPage = () => {
                 </div>
             </div>
 
+            {/* Resource Packages */}
+            {visiblePackages.length > 0 && (
+                <section className="space-y-4">
+                    <h2 className="text-2xl font-black text-white">Resource Packages</h2>
+                    {visiblePackages.map(pkg => {
+                        const files = resources.filter(r => r.packageId === pkg.id);
+                        const unlocked = hasPackage(pkg);
+                        const isOpen = openPackageId === pkg.id;
+                        return (
+                            <div key={pkg.id} className="bg-[#0B152B] rounded-3xl border border-[#17274B]">
+                                <div className="p-5 flex flex-wrap items-center gap-4">
+                                    {pkg.thumbnailUrl && <img src={pkg.thumbnailUrl} alt="" className="w-24 h-16 rounded-xl object-cover" />}
+                                    <div className="flex-1 min-w-52">
+                                        <h3 className="text-lg font-black text-white">{pkg.title}</h3>
+                                        <p className="text-sm text-slate-400">
+                                            {pkg.examCategory} • {files.length} {files.length === 1 ? 'resource' : 'resources'}
+                                            {batchPackageIds.has(pkg.id) && <span className="text-emerald-400 font-bold"> • Included with your batch</span>}
+                                        </p>
+                                    </div>
+                                    <button onClick={() => setOpenPackageId(isOpen ? null : pkg.id)} aria-expanded={isOpen} className="px-5 py-3 bg-[#10224A] hover:bg-blue-600 border border-[#23458A] text-white text-sm font-bold rounded-xl">
+                                        {isOpen ? 'Hide Resources' : 'View Resources'}
+                                    </button>
+                                    {!unlocked && (
+                                        <button onClick={() => handleBuy(pkg)} disabled={buyingId === pkg.id} className="flex items-center gap-2 px-5 py-3 bg-orange-500 hover:bg-orange-600 text-slate-950 text-sm font-bold rounded-xl disabled:opacity-60">
+                                            <Lock size={16} /> Unlock for ₹{pkg.price}
+                                        </button>
+                                    )}
+                                </div>
+                                {isOpen && (
+                                    <div className="px-5 pb-5 space-y-2">
+                                        {pkg.description && <p className="text-sm text-slate-400 pb-2">{pkg.description}</p>}
+                                        {files.length === 0 && <p className="text-sm text-slate-400">Resources will be added soon.</p>}
+                                        {files.map(file => (
+                                            <div key={file.id} className="flex items-center justify-between gap-3 p-4 bg-[#070D1E] border border-[#17274B] rounded-xl">
+                                                <div className="min-w-0">
+                                                    <p className="font-bold text-white text-sm">{file.title}</p>
+                                                    <p className="text-xs text-slate-400">
+                                                        {[file.subject || file.category, file.resourceCategory && RESOURCE_CATEGORY_LABELS[file.resourceCategory], file.resourceDate].filter(Boolean).join(' • ')}
+                                                    </p>
+                                                </div>
+                                                {unlocked
+                                                    ? <a href={file.url} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-[#38BDF8] hover:underline shrink-0">Open</a>
+                                                    : <Lock size={16} className="text-slate-400 shrink-0" aria-label="Locked" />}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </section>
+            )}
+
             {/* Category Chips */}
             <div className="flex gap-3 overflow-x-auto pb-4 scrollbar-hide">
                 {categories.map(cat => (
@@ -205,6 +270,8 @@ const StudentResourcesPage = () => {
                             <motion.div
                                 key={resource.id}
                                 variants={itemVariants}
+                                initial="hidden"
+                                animate="visible"
                                 className="group relative bg-[#0B152B] rounded-[32px] p-8 border border-[#17274B] shadow-xl hover:border-blue-500/40 hover:shadow-2xl hover:shadow-blue-500/5 transition-all duration-500 flex flex-col justify-between"
                             >
                                 <div>

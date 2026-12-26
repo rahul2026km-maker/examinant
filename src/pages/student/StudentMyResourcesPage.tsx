@@ -336,14 +336,14 @@ const StudentMyResourcesPage: React.FC = () => {
                     name: 'Examinant',
                     description: `Unlock: ${res.title}`,
                     image: 'https://examinantt.web.app/logo192.png',
-                    handler: async function (_response: any) {
+                    handler: async function (response: any) {
                         try {
                             await marketplaceService.enrollInItem(currentUser.uid, {
                                 id: res.id,
                                 title: res.title,
                                 price: res.price || 0,
                                 type: 'resource'
-                            });
+                            }, response.razorpay_payment_id);
                             setPurchasedResourceIds(prev => new Set([...Array.from(prev), res.id]));
                             alert(`🎉 Success! "${res.title}" is now unlocked.`);
                         } catch (err) {

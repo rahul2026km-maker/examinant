@@ -9,6 +9,11 @@ import PageLayout from '../components/landing/PageLayout';
 import { courseService } from '../services/courseService';
 import { curriculumService } from '../services/curriculumService';
 import { entitlementService } from '../services/entitlementService';
+import { sortCurriculumBySubject } from '../utils/batchCurriculum';
+import { getTestSeries } from '../services/testSeriesService';
+import { resourcePackageService } from '../services/resourcePackageService';
+import type { TestSeries } from '../types/test.types';
+import type { ResourcePackage } from '../types/resource.types';
 import type { Course, CourseModule, Lesson } from '../types/course.types';
 import VideoPlayer from '../components/common/VideoPlayer';
 import { useAuth } from '../contexts/AuthContext';
@@ -29,6 +34,10 @@ const CourseDetailsPage = () => {
     const [isEnrolling, setIsEnrolling] = useState(false);
     const [expandedModuleId, setExpandedModuleId] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<'overview' | 'curriculum' | 'tests' | 'resources'>('overview');
+
+    // What the admin included in this batch
+    const [includedSeries, setIncludedSeries] = useState<TestSeries[]>([]);
+    const [includedPackages, setIncludedPackages] = useState<ResourcePackage[]>([]);
 
     // Free Preview Video Modal
     const [previewLesson, setPreviewLesson] = useState<Lesson | null>(null);
@@ -80,7 +89,21 @@ const CourseDetailsPage = () => {
 
             if (c) {
                 // Fetch modules & lessons
-                const curr = await curriculumService.getAllCourseLessons(c.id);
+                const curr = sortCurriculumBySubject(await curriculumService.getAllCourseLessons(c.id), c.subjects);
+
+                const seriesIds = c.includedTestSeriesIds || [];
+                const packageIds = c.includedResourcePackageIds || [];
+                try {
+                    const [series, packages] = await Promise.all([
+                        Promise.all(seriesIds.map(id => getTestSeries(id))),
+                        packageIds.length > 0 ? resourcePackageService.getAll() : []
+                    ]);
+                    setIncludedSeries(series.filter(s => s !== null));
+                    setIncludedPackages(packages.filter(p => packageIds.includes(p.id)));
+                } catch (error) {
+                    console.error("Error loading content included in this batch:", error);
+                }
+
                 setCurriculum(curr);
                 if (curr.length > 0) setExpandedModuleId(curr[0].module.id);
 
@@ -106,6 +129,17 @@ const CourseDetailsPage = () => {
         if (!course) return;
 
         if (hasAccess) {
+            // Free courses are open to everyone, so opening one is what enrolls the student
+            if (course.accessType === 'free' && profileData?.role !== 'admin') {
+                setIsEnrolling(true);
+                try {
+                    await entitlementService.ensureFreeEnrollment(currentUser.uid, course);
+                } catch (error) {
+                    console.error("Could not record free enrollment:", error);
+                } finally {
+                    setIsEnrolling(false);
+                }
+            }
             navigate(`/dashboard/courses/${course.id}/learn`);
             return;
         }
@@ -480,7 +514,7 @@ const CourseDetailsPage = () => {
                                                         <span className="w-7 h-7 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center">{idx + 1}</span>
                                                         <div>
                                                             <h3 className="font-extrabold text-white text-base">{module.title}</h3>
-                                                            <p className="text-xs text-slate-400 font-medium">{effectiveLessons.length} Lessons</p>
+                                                            <p className="text-xs text-slate-400 font-medium">{(module as CourseModule).subject ? `${(module as CourseModule).subject} • ` : ''}{effectiveLessons.length} Lessons</p>
                                                         </div>
                                                     </div>
                                                     {isExpanded ? <ChevronUp size={20} className="text-slate-400" /> : <ChevronDown size={20} className="text-slate-400" />}
@@ -532,6 +566,25 @@ const CourseDetailsPage = () => {
                                 </p>
                             </div>
 
+                            {includedSeries.length > 0 ? (
+                            <div className="space-y-4">
+                                {includedSeries.map(item => (
+                                    <div key={item.id} className="bg-[#0B152B] border border-[#17254E] p-6 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                                        <div className="space-y-1 max-w-2xl">
+                                            <h3 className="font-extrabold text-white text-base">{item.name}</h3>
+                                            {item.description && <p className="text-xs text-slate-400 font-medium">{item.description}</p>}
+                                            <p className="text-xs text-slate-300 font-semibold">{item.stats?.totalTests || 0} Tests</p>
+                                        </div>
+                                        <button
+                                            onClick={() => hasAccess ? navigate(`/test-series/${item.id}`) : handleEnroll()}
+                                            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl whitespace-nowrap cursor-pointer"
+                                        >
+                                            {hasAccess ? 'View Tests' : 'Unlock with Batch'}
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                            ) : (
                             <div className="space-y-4">
                                 {[
                                     {
@@ -592,6 +645,7 @@ const CourseDetailsPage = () => {
                                     </div>
                                 ))}
                             </div>
+                            )}
                         </div>
                     )}
 
@@ -608,6 +662,25 @@ const CourseDetailsPage = () => {
                                 </p>
                             </div>
 
+                            {includedPackages.length > 0 ? (
+                            <div className="space-y-4">
+                                {includedPackages.map(item => (
+                                    <div key={item.id} className="bg-[#0B152B] border border-[#17254E] p-6 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                                        <div className="space-y-1 max-w-2xl">
+                                            <h3 className="font-extrabold text-white text-base">{item.title}</h3>
+                                            {item.description && <p className="text-xs text-slate-400 font-medium">{item.description}</p>}
+                                            <p className="text-xs text-slate-300 font-semibold">{item.examCategory}</p>
+                                        </div>
+                                        <button
+                                            onClick={() => hasAccess ? navigate('/dashboard/resources') : handleEnroll()}
+                                            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl whitespace-nowrap cursor-pointer"
+                                        >
+                                            {hasAccess ? 'View Resources' : 'Unlock with Batch'}
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                            ) : (
                             <div className="space-y-4">
                                 {[
                                     {
@@ -664,6 +737,7 @@ const CourseDetailsPage = () => {
                                     </div>
                                 ))}
                             </div>
+                            )}
                         </div>
                     )}
 

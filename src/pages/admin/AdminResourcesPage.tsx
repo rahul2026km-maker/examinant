@@ -32,36 +32,15 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { handleDownloadPYQ } from '../../utils/pyqPdfGenerator';
 import { uploadToCloudinary } from '../../utils/cloudinary';
+import { useSubjectList } from '../../hooks/useSubjectList';
+import { RESOURCE_CATEGORY_LABELS } from '../../types/resource.types';
+import type { ResourceCategory, StudyResource } from '../../types/resource.types';
 
-interface Resource {
-    id: string;
-    title: string;
-    description: string;
-    type: 'pdf' | 'video' | 'link';
-    category: string;
-    url: string;
-    isFree: boolean;
-    price?: number;
-    isApproved?: boolean;
-    status?: 'approved' | 'pending';
-    createdAt: any;
-}
-
-const CATEGORIES = [
-    'Mathematics',
-    'Science',
-    'History',
-    'Geography',
-    'English',
-    'Computer Science',
-    'General Knowledge',
-    'Current Affairs',
-    'Reasoning',
-    'Other'
-];
+type Resource = StudyResource;
 
 const AdminResourcesPage: React.FC = () => {
     const navigate = useNavigate();
+    const subjects = useSubjectList();
     const [resources, setResources] = useState<Resource[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
@@ -75,6 +54,8 @@ const AdminResourcesPage: React.FC = () => {
         title: '',
         description: '',
         category: 'Mathematics',
+        resourceCategory: '' as ResourceCategory | '',
+        resourceDate: '',
         type: 'pdf' as 'pdf' | 'video' | 'link',
         url: '',
         isFree: true,
@@ -139,6 +120,8 @@ const AdminResourcesPage: React.FC = () => {
             title: resource.title || '',
             description: resource.description || '',
             category: resource.category || 'Mathematics',
+            resourceCategory: resource.resourceCategory || '',
+            resourceDate: resource.resourceDate || '',
             type: resource.type || 'pdf',
             url: resource.url || '',
             isFree: resource.isFree ?? true,
@@ -189,6 +172,9 @@ const AdminResourcesPage: React.FC = () => {
                 title: editFormData.title.trim(),
                 description: editFormData.description.trim(),
                 category: editFormData.category,
+                ...(subjects.includes(editFormData.category) ? { subject: editFormData.category } : {}),
+                resourceCategory: editFormData.resourceCategory,
+                resourceDate: editFormData.resourceDate,
                 type: editFormData.type,
                 url: editFormData.url.trim(),
                 isFree: editFormData.isFree,
@@ -245,7 +231,7 @@ const AdminResourcesPage: React.FC = () => {
 
     return (
         <motion.div
-            className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-6"
+            className="max-w-7xl mx-auto space-y-6"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
         >
@@ -275,17 +261,25 @@ const AdminResourcesPage: React.FC = () => {
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-black text-slate-800 tracking-tight">Study Resources</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Study Resources</h1>
                     <p className="text-slate-500 text-xs sm:text-sm mt-0.5">
                         Manage study materials, notes, and videos. <span className="font-bold text-blue-600">Students only see Approved items.</span>
                     </p>
                 </div>
+                <div className="flex flex-wrap gap-3">
+                <button
+                    onClick={() => navigate('/admin-dashboard/resource-packages')}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-white text-slate-700 border border-slate-200 font-black text-xs uppercase tracking-wider rounded-xl hover:bg-slate-50 transition-all shrink-0"
+                >
+                    Resource Packages
+                </button>
                 <button
                     onClick={() => navigate('/admin-dashboard/resources/new')}
                     className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white font-black text-xs uppercase tracking-wider rounded-xl hover:bg-blue-700 transition-all shadow-sm active:scale-95 cursor-pointer shrink-0"
                 >
                     <Plus size={16} /> Add Resource
                 </button>
+                </div>
             </div>
 
             {/* Main Table Card */}
@@ -293,7 +287,7 @@ const AdminResourcesPage: React.FC = () => {
                 {/* Search & Status Filter Bar */}
                 <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <div className="relative w-full sm:max-w-md">
-                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                         <input
                             type="text"
                             placeholder="Search resources by title or category..."
@@ -362,7 +356,7 @@ const AdminResourcesPage: React.FC = () => {
                                                     </div>
                                                     <div>
                                                         <div className="font-bold text-slate-900 text-sm">{resource.title}</div>
-                                                        <div className="text-xs text-slate-400 truncate max-w-[220px]">
+                                                        <div className="text-xs text-slate-500 truncate max-w-[220px]">
                                                             {resource.description || 'No description provided'}
                                                         </div>
                                                     </div>
@@ -374,6 +368,11 @@ const AdminResourcesPage: React.FC = () => {
                                                 <span className="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-bold text-slate-700">
                                                     {resource.category}
                                                 </span>
+                                                {(resource.resourceCategory || resource.packageTitle) && (
+                                                    <span className="block mt-1.5 text-xs text-slate-500 font-medium">
+                                                        {[resource.resourceCategory && RESOURCE_CATEGORY_LABELS[resource.resourceCategory], resource.packageTitle].filter(Boolean).join(' • ')}
+                                                    </span>
+                                                )}
                                             </td>
 
                                             {/* TYPE */}
@@ -419,7 +418,7 @@ const AdminResourcesPage: React.FC = () => {
                                                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-sm active:scale-95 border ${
                                                             isApproved
                                                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100 hover:border-emerald-400'
-                                                                : 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600 hover:shadow-amber-500/25'
+                                                                : 'bg-amber-700 hover:bg-amber-800 text-white border-amber-700 hover:shadow-amber-500/25'
                                                         }`}
                                                         title={
                                                             isApproved
@@ -430,7 +429,7 @@ const AdminResourcesPage: React.FC = () => {
                                                         {isToggling ? (
                                                             <Loader2 size={13} className="animate-spin" />
                                                         ) : isApproved ? (
-                                                            <CheckCircle2 size={13} className="text-emerald-600" />
+                                                            <CheckCircle2 size={13} className="text-emerald-700" />
                                                         ) : (
                                                             <Check size={13} />
                                                         )}
@@ -467,7 +466,7 @@ const AdminResourcesPage: React.FC = () => {
                                                                     fileUrl: resource.url
                                                                 })
                                                             }
-                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95"
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-700 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-700 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95"
                                                             title="Download original uploaded PDF"
                                                         >
                                                             <Download size={13} />
@@ -516,7 +515,7 @@ const AdminResourcesPage: React.FC = () => {
                                         <p className="text-xs text-blue-100">Update title, file, category, or approval status</p>
                                     </div>
                                 </div>
-                                <button
+                                <button aria-label="Close"
                                     onClick={() => setEditingResource(null)}
                                     className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-white cursor-pointer"
                                 >
@@ -559,14 +558,14 @@ const AdminResourcesPage: React.FC = () => {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="space-y-1.5">
                                         <label className="text-xs font-black uppercase text-slate-600">
-                                            Category
+                                            Subject
                                         </label>
                                         <select
                                             value={editFormData.category}
                                             onChange={(e) => setEditFormData({ ...editFormData, category: e.target.value })}
                                             className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:bg-white transition-colors"
                                         >
-                                            {CATEGORIES.map(cat => (
+                                            {Array.from(new Set([editFormData.category, ...subjects, 'General'])).map(cat => (
                                                 <option key={cat} value={cat}>{cat}</option>
                                             ))}
                                         </select>
@@ -588,7 +587,35 @@ const AdminResourcesPage: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {/* Access & Pricing */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <label className="space-y-1.5">
+                                        <span className="text-xs font-black uppercase text-slate-600">Resource Category</span>
+                                        <select
+                                            value={editFormData.resourceCategory}
+                                            onChange={(e) => setEditFormData({ ...editFormData, resourceCategory: e.target.value as ResourceCategory | '' })}
+                                            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm"
+                                        >
+                                            <option value="">Not set</option>
+                                            {Object.entries(RESOURCE_CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                        </select>
+                                    </label>
+                                    <label className="space-y-1.5">
+                                        <span className="text-xs font-black uppercase text-slate-600">Date</span>
+                                        <input
+                                            type="date"
+                                            value={editFormData.resourceDate}
+                                            onChange={(e) => setEditFormData({ ...editFormData, resourceDate: e.target.value })}
+                                            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm"
+                                        />
+                                    </label>
+                                </div>
+
+                                {/* Access & Pricing: a packaged resource follows its package */}
+                                {editingResource.packageId ? (
+                                    <p className="p-4 bg-blue-50 border border-blue-100 rounded-2xl text-xs font-medium text-blue-900">
+                                        Access follows the package “{editingResource.packageTitle}”. Change it in Resource Packages.
+                                    </p>
+                                ) : (
                                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
                                     <div className="flex items-center justify-between">
                                         <div>
@@ -601,7 +628,7 @@ const AdminResourcesPage: React.FC = () => {
                                                 onClick={() => setEditFormData({ ...editFormData, isFree: true, price: 0 })}
                                                 className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                                                     editFormData.isFree
-                                                        ? 'bg-emerald-600 text-white shadow-sm'
+                                                        ? 'bg-emerald-700 text-white shadow-sm'
                                                         : 'bg-white text-slate-600 border border-slate-200'
                                                 }`}
                                             >
@@ -634,13 +661,14 @@ const AdminResourcesPage: React.FC = () => {
                                         </div>
                                     )}
                                 </div>
+                                )}
 
                                 {/* File Attachment / URL with Direct Upload Option */}
                                 <div className="space-y-2">
                                     <label className="text-xs font-black uppercase text-slate-600 flex items-center justify-between">
                                         <span>Resource File / URL *</span>
                                         {editFormData.url && (
-                                            <span className="text-emerald-600 font-bold lowercase text-[11px] truncate max-w-[200px]">
+                                            <span className="text-emerald-700 font-bold lowercase text-xs truncate max-w-[200px]">
                                                 Attached
                                             </span>
                                         )}
@@ -690,7 +718,7 @@ const AdminResourcesPage: React.FC = () => {
                                         className={`px-4 py-2 rounded-xl text-xs font-black cursor-pointer transition-all border ${
                                             editFormData.isApproved
                                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                                                : 'bg-amber-500 text-white border-amber-600'
+                                                : 'bg-amber-700 text-white border-amber-700'
                                         }`}
                                     >
                                         {editFormData.isApproved ? '✓ Approved' : 'Clock Pending'}

@@ -38,6 +38,8 @@ export interface PollOption {
 
 export interface CommunityPost {
     id: string;
+    /** Batch whose community this post belongs to. Missing on general posts. */
+    batchId?: string;
     author: string;
     authorId?: string;
     avatar: string;

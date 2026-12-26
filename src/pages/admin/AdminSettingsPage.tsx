@@ -12,14 +12,14 @@ const AdminSettingsPage = () => {
 
     return (
         <motion.div
-            className="p-4 md:p-6 lg:p-8 max-w-4xl mx-auto space-y-8"
+            className="max-w-4xl mx-auto space-y-8"
             variants={containerVariants}
             initial="hidden"
             animate="visible"
         >
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-800">Settings</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Settings</h1>
                     <p className="text-slate-500 mt-1">Manage platform configuration and preferences.</p>
                 </div>
                 <button className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/20">

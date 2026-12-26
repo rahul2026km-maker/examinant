@@ -70,7 +70,7 @@ const AdminCoursesPage = () => {
                         <Sparkles size={18} className="fill-blue-600" />
                         <span className="text-xs font-black uppercase tracking-widest">LMS & Curriculum</span>
                     </div>
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight">Batch Management</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Batch Management</h1>
                     <p className="text-slate-500 font-medium text-sm mt-1">Create, organize modules, upload video lessons, and manage batch access.</p>
                 </div>
                 <button
@@ -85,7 +85,7 @@ const AdminCoursesPage = () => {
             {/* Filters & Search Bar */}
             <div className="flex flex-col md:flex-row gap-4 bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
                 <div className="relative flex-1">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
                     <input
                         type="text"
                         placeholder="Search batches by title, category, description..."
@@ -137,7 +137,7 @@ const AdminCoursesPage = () => {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="border-b border-slate-100 bg-slate-50/60 text-slate-400 uppercase text-[11px] font-black tracking-wider">
+                                <tr className="border-b border-slate-100 bg-slate-50/60 text-slate-500 uppercase text-xs font-black tracking-wider">
                                     <th className="py-4 px-6">Batch Information</th>
                                     <th className="py-4 px-6">Category & Level</th>
                                     <th className="py-4 px-6">Access & Pricing</th>
@@ -160,7 +160,7 @@ const AdminCoursesPage = () => {
                                                 )}
                                                 <div>
                                                     <h3 className="font-extrabold text-slate-900 leading-snug line-clamp-1">{course.title}</h3>
-                                                    <p className="text-xs text-slate-400 font-medium line-clamp-1">{course.instructor?.name || 'Faculty Expert'}</p>
+                                                    <p className="text-xs text-slate-500 font-medium line-clamp-1">{course.instructor?.name || 'Faculty Expert'}</p>
                                                 </div>
                                             </div>
                                         </td>
@@ -175,7 +175,7 @@ const AdminCoursesPage = () => {
                                         <td className="py-4 px-6">
                                             <div>
                                                 {course.accessType === 'free' ? (
-                                                    <span className="text-emerald-600 font-extrabold text-xs bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100">
+                                                    <span className="text-emerald-700 font-extrabold text-xs bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100">
                                                         Free Access
                                                     </span>
                                                 ) : course.accessType === 'subscription' ? (
@@ -191,7 +191,7 @@ const AdminCoursesPage = () => {
                                         </td>
                                         <td className="py-4 px-6">
                                             <div className="flex items-center gap-3 text-xs font-semibold text-slate-600">
-                                                <span className="flex items-center gap-1"><Layers size={14} className="text-slate-400" /> {course.totalModules || 0} Modules</span>
+                                                <span className="flex items-center gap-1"><Layers size={14} className="text-slate-500" /> {course.totalModules || 0} Modules</span>
                                                 <span className="flex items-center gap-1"><Play size={14} className="text-blue-500" /> {course.totalLessons || 0} Lessons</span>
                                             </div>
                                         </td>
@@ -227,7 +227,7 @@ const AdminCoursesPage = () => {
                                                 </button>
                                                 <button
                                                     onClick={() => handleArchive(course.id)}
-                                                    className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                    className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                                                     title="Archive Batch"
                                                 >
                                                     <Archive size={16} />

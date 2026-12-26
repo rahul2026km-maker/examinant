@@ -263,15 +263,6 @@ const StudentBatchesPage = () => {
                             };
                             await addDoc(collection(db, 'users', currentUser.uid, 'purchases'), purchaseData);
 
-                            // Also write to global purchases for admin view
-                            await addDoc(collection(db, 'purchases'), {
-                                ...purchaseData,
-                                userId: currentUser.uid,
-                                studentName: profileData?.fullName || currentUser.displayName || 'Student',
-                                studentEmail: profileData?.email || currentUser.email || 'student@example.com',
-                                studentMobile: profileData?.mobile || profileData?.phone || currentUser.phoneNumber || ''
-                            });
-
                             showToast(`🎉 Payment successful! You are now enrolled in "${course.title}".`, 'success');
                             setEnrollingCourseId(null);
                             if (selectedCourseForModal?.id === course.id) {

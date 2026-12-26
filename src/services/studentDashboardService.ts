@@ -301,7 +301,7 @@ export const getRecommendedSeries = async (): Promise<RecommendedSeries[]> => {
             snapshot = await getDocs(fallbackQ);
         }
 
-        const series = snapshot.docs.map(doc => {
+        const series = snapshot.docs.filter(doc => !doc.data().batchOnlyId).map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,

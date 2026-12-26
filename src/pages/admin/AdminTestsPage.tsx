@@ -291,21 +291,21 @@ const AdminTestsPage = () => {
 
     return (
         <motion.div
-            className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-8"
+            className="max-w-7xl mx-auto space-y-8"
             variants={containerVariants}
             initial="hidden"
             animate="visible"
         >
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-800">Manage Tests</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Manage Tests</h1>
                     <p className="text-slate-500 mt-1">Create, edit, and publish test series.</p>
                 </div>
                 <div className="flex items-center gap-3">
                     {/* ── NEW: OMR Test Button ── */}
                     <button
                         onClick={() => navigate('/admin-dashboard/create-omr-test')}
-                        className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 text-white font-bold rounded-xl hover:bg-amber-600 transition-colors shadow-lg shadow-amber-500/20"
+                        className="flex items-center gap-2 px-5 py-2.5 bg-amber-700 text-white font-bold rounded-xl hover:bg-amber-800 transition-colors shadow-lg shadow-amber-500/20"
                     >
                         <FileText size={18} />
                         Create OMR Test
@@ -324,7 +324,7 @@ const AdminTestsPage = () => {
                 {/* Table Header/Filter Area */}
                 <div className="p-4 border-b border-slate-200 flex gap-4">
                     <div className="relative flex-1 max-w-md">
-                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                         <input
                             type="text"
                             placeholder="Search tests..."
@@ -378,14 +378,14 @@ const AdminTestsPage = () => {
                                             <div className="flex items-center justify-end gap-2">
                                                 <button
                                                     onClick={() => setManagingTest(test)}
-                                                    className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors tooltip"
+                                                    className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors tooltip"
                                                     title="Manage Questions"
                                                 >
                                                     <List size={18} />
                                                 </button>
-                                                <button
+                                                <button aria-label="Delete test"
                                                     onClick={() => handleDelete(test.id)}
-                                                    className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                    className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                                                 >
                                                     <Trash2 size={18} />
                                                 </button>
@@ -418,7 +418,7 @@ const AdminTestsPage = () => {
                         >
                             <div className="p-6 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white z-10">
                                 <h2 className="text-xl font-bold text-slate-800">Create New Test Series</h2>
-                                <button onClick={() => setIsCreating(false)} className="text-slate-400 hover:text-slate-600">
+                                <button aria-label="Close" onClick={() => setIsCreating(false)} className="text-slate-500 hover:text-slate-600">
                                     <X size={24} />
                                 </button>
                             </div>
@@ -587,7 +587,7 @@ const AdminTestsPage = () => {
                                                                         className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
                                                                     />
                                                                     <span className="text-sm text-slate-700">{chapter.name}</span>
-                                                                    <span className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 ml-auto">{chapter.subject}</span>
+                                                                    <span className="text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 ml-auto">{chapter.subject}</span>
                                                                 </label>
                                                             ))}
                                                     </div>
@@ -759,7 +759,7 @@ const AdminTestsPage = () => {
                                         Generated {generatedQuestions.length} questions based on {formData.testPattern === 'JEE_MAINS' ? 'JEE Mains pattern' : 'selected topics'}
                                     </p>
                                 </div>
-                                <button onClick={() => setShowPreview(false)} className="text-slate-400 hover:text-slate-600">
+                                <button aria-label="Close" onClick={() => setShowPreview(false)} className="text-slate-500 hover:text-slate-600">
                                     <X size={24} />
                                 </button>
                             </div>
@@ -805,7 +805,7 @@ const AdminTestsPage = () => {
                                 <button
                                     onClick={handleConfirmGenerated}
                                     disabled={isSubmitting}
-                                    className="px-6 py-2 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 shadow-md shadow-green-500/20 flex items-center gap-2"
+                                    className="px-6 py-2 bg-green-700 text-white font-bold rounded-lg hover:bg-green-800 shadow-md shadow-green-500/20 flex items-center gap-2"
                                 >
                                     {isSubmitting ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
                                     {isSubmitting ? 'Saving...' : 'Confirm & Save Test'}
@@ -841,7 +841,7 @@ const AdminTestsPage = () => {
                                 </div>
                                 <div className="flex-1 overflow-y-auto p-4 space-y-3">
                                     {managingTest.questions?.length === 0 ? (
-                                        <div className="text-center py-10 text-slate-400">
+                                        <div className="text-center py-10 text-slate-500">
                                             No questions added yet.
                                         </div>
                                     ) : (
@@ -865,7 +865,7 @@ const AdminTestsPage = () => {
                             <div className="w-full md:w-1/2 flex flex-col h-full bg-white">
                                 <div className="p-4 border-b border-slate-200 flex justify-between items-center">
                                     <h3 className="font-bold text-slate-800">Add Question</h3>
-                                    <button onClick={() => setManagingTest(null)} className="text-slate-400 hover:text-slate-600">
+                                    <button aria-label="Close" onClick={() => setManagingTest(null)} className="text-slate-500 hover:text-slate-600">
                                         <X size={20} />
                                     </button>
                                 </div>
@@ -884,7 +884,7 @@ const AdminTestsPage = () => {
                                         <label className="block text-sm font-semibold text-slate-700">Options</label>
                                         {[0, 1, 2, 3].map((optIndex) => (
                                             <div key={optIndex} className="flex gap-2 items-center">
-                                                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${questionForm.correctAnswer === optIndex ? 'bg-green-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                                                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${questionForm.correctAnswer === optIndex ? 'bg-green-700 text-white' : 'bg-slate-100 text-slate-500'}`}>
                                                     {String.fromCharCode(65 + optIndex)}
                                                 </div>
                                                 <input
@@ -900,7 +900,7 @@ const AdminTestsPage = () => {
                                                     name="correctAnswer"
                                                     checked={questionForm.correctAnswer === optIndex}
                                                     onChange={() => setQuestionForm({ ...questionForm, correctAnswer: optIndex })}
-                                                    className="w-4 h-4 text-green-600 focus:ring-green-500"
+                                                    className="w-4 h-4 text-green-700 focus:ring-green-500"
                                                 />
                                             </div>
                                         ))}

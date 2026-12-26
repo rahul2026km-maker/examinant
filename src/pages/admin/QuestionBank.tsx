@@ -820,14 +820,14 @@ const AdminQuestionBank = () => {
 
     return (
         <motion.div
-            className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-8"
+            className="max-w-7xl mx-auto space-y-8"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
         >
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-800">Question Bank</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Question Bank</h1>
                     <p className="text-slate-500 mt-1">Manage questions for JEE Mains test generation.</p>
                 </div>
                 <div className="flex flex-wrap gap-3">
@@ -846,13 +846,13 @@ const AdminQuestionBank = () => {
                     </button>
                     <button
                         onClick={() => downloadTemplate('questions')}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors"
+                        className="flex items-center gap-2 px-4 py-2.5 bg-white text-slate-700 border border-slate-200 font-semibold rounded-xl hover:bg-slate-50 transition-colors"
                     >
                         <Download size={18} /> Download CSV Template
                     </button>
                     <button
                         onClick={() => setIsImporting(true)}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-purple-600 text-white font-semibold rounded-xl hover:bg-purple-700 transition-colors"
+                        className="flex items-center gap-2 px-4 py-2.5 bg-white text-slate-700 border border-slate-200 font-semibold rounded-xl hover:bg-slate-50 transition-colors"
                     >
                         <Upload size={18} /> Import CSV
                     </button>
@@ -887,7 +887,7 @@ const AdminQuestionBank = () => {
                         </div>
                         {subjects.map(subject => (
                             <div key={subject} className="bg-white rounded-xl p-4 text-center">
-                                <div className={`text-2xl font-bold ${subject === 'Physics' ? 'text-green-600' :
+                                <div className={`text-2xl font-bold ${subject === 'Physics' ? 'text-green-700' :
                                     subject === 'Chemistry' ? 'text-purple-600' :
                                         subject === 'Mathematics' ? 'text-orange-600' :
                                             subject === 'Biology' ? 'text-rose-600' :
@@ -906,9 +906,9 @@ const AdminQuestionBank = () => {
 
             {/* Filters and Search */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-8 gap-4">
-                    <div className="lg:col-span-2 sm:col-span-2 md:col-span-3 relative">
-                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                    <div className="sm:col-span-2 md:col-span-3 lg:col-span-6 relative">
+                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                         <input
                             type="text"
                             placeholder="Search questions..."
@@ -1125,7 +1125,7 @@ const AdminQuestionBank = () => {
                                                         }`}>
                                                         {q.subject}
                                                     </span>
-                                                    <Edit2 size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1.5 flex-shrink-0" />
+                                                    <Edit2 size={12} className="text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity ml-1.5 flex-shrink-0" />
                                                 </div>
                                             )}
                                         </td>
@@ -1157,10 +1157,10 @@ const AdminQuestionBank = () => {
                                                     className="group cursor-pointer hover:bg-slate-100/70 p-1.5 rounded-lg transition-all flex items-center justify-between border border-transparent hover:border-slate-200 text-sm text-slate-600 font-medium"
                                                     title="Click to quickly change unit"
                                                 >
-                                                    <span className={`truncate pr-1 ${(!q.unit && !chapters.find(ch => ch.name === q.chapter && ch.subject === q.subject)?.unit) ? 'text-slate-400 italic' : ''}`}>
+                                                    <span className={`truncate pr-1 ${(!q.unit && !chapters.find(ch => ch.name === q.chapter && ch.subject === q.subject)?.unit) ? 'text-slate-500 italic' : ''}`}>
                                                         {q.unit || chapters.find(ch => ch.name === q.chapter && ch.subject === q.subject)?.unit || 'None'}
                                                     </span>
-                                                    <Edit2 size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1.5 flex-shrink-0" />
+                                                    <Edit2 size={12} className="text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity ml-1.5 flex-shrink-0" />
                                                 </div>
                                             )}
                                         </td>
@@ -1191,7 +1191,7 @@ const AdminQuestionBank = () => {
                                                     title="Click to quickly change chapter"
                                                 >
                                                     <span className="truncate pr-1">{q.chapter || 'Select Chapter'}</span>
-                                                    <Edit2 size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1.5 flex-shrink-0" />
+                                                    <Edit2 size={12} className="text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity ml-1.5 flex-shrink-0" />
                                                 </div>
                                             )}
                                         </td>
@@ -1227,7 +1227,7 @@ const AdminQuestionBank = () => {
                                                     <span className={`truncate pr-1 ${!q.topic || q.topic === 'None' ? 'text-amber-600 font-bold bg-amber-50 px-1.5 py-0.5 rounded' : ''}`}>
                                                         {q.topic || 'None'}
                                                     </span>
-                                                    <Edit2 size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1.5 flex-shrink-0" />
+                                                    <Edit2 size={12} className="text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity ml-1.5 flex-shrink-0" />
                                                 </div>
                                             )}
                                         </td>
@@ -1258,7 +1258,7 @@ const AdminQuestionBank = () => {
                                                     title="Click to quickly change exam category"
                                                 >
                                                     <span className="truncate pr-1">{q.examCategory || 'General'}</span>
-                                                    <Edit2 size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1.5 flex-shrink-0" />
+                                                    <Edit2 size={12} className="text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity ml-1.5 flex-shrink-0" />
                                                 </div>
                                             )}
                                         </td>
@@ -1273,14 +1273,14 @@ const AdminQuestionBank = () => {
                                             <div className="flex items-center justify-end gap-2">
                                                 <button
                                                     onClick={() => handleEdit(q)}
-                                                    className="text-slate-400 hover:text-blue-600 transition-colors"
+                                                    className="text-slate-500 hover:text-blue-600 transition-colors"
                                                     title="Edit question"
                                                 >
                                                     <Edit2 size={18} />
                                                 </button>
                                                 <button
                                                     onClick={() => setConfirmDeleteId(q.id)}
-                                                    className="text-slate-400 hover:text-red-600 transition-colors"
+                                                    className="text-slate-500 hover:text-red-600 transition-colors"
                                                     title="Delete question"
                                                 >
                                                     <Trash2 size={18} />
@@ -1357,7 +1357,7 @@ const AdminQuestionBank = () => {
                         >
                             <div className="p-6 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white z-10">
                                 <h2 className="text-xl font-bold text-slate-800">Add New Question</h2>
-                                <button onClick={() => setIsCreating(false)}><X size={24} className="text-slate-400" /></button>
+                                <button aria-label="Close" onClick={() => setIsCreating(false)}><X size={24} className="text-slate-500" /></button>
                             </div>
                             <form onSubmit={handleCreate} className="p-6 space-y-4">
                                 {/* Subject and Type */}
@@ -1711,7 +1711,7 @@ const AdminQuestionBank = () => {
                         >
                             <div className="p-6 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white z-10">
                                 <h2 className="text-xl font-bold text-slate-800">Edit Question</h2>
-                                <button onClick={() => { setIsEditing(false); setEditingQuestion(null); }}><X size={24} className="text-slate-400" /></button>
+                                <button aria-label="Close" onClick={() => { setIsEditing(false); setEditingQuestion(null); }}><X size={24} className="text-slate-500" /></button>
                             </div>
                             {/* Same form as create but with handleUpdate */}
                             <form onSubmit={handleUpdate} className="p-6 space-y-4">
@@ -2015,8 +2015,8 @@ const AdminQuestionBank = () => {
                                     <h2 className="text-xl font-bold text-slate-800">Import Questions from CSV</h2>
                                     <p className="text-sm text-slate-500 mt-1">Upload a CSV file to bulk import questions</p>
                                 </div>
-                                <button onClick={() => { setIsImporting(false); setParsedRows([]); setValidationResults(new Map()); setMissingSubjects([]); setMissingChapters([]); setImportFile(null); }}>
-                                    <X size={24} className="text-slate-400" />
+                                <button aria-label="Close" onClick={() => { setIsImporting(false); setParsedRows([]); setValidationResults(new Map()); setMissingSubjects([]); setMissingChapters([]); setImportFile(null); }}>
+                                    <X size={24} className="text-slate-500" />
                                 </button>
                             </div>
 
@@ -2076,10 +2076,10 @@ const AdminQuestionBank = () => {
                                                             {/* Excel Header Toolbar */}
                                                             <div className="bg-[#107c41] text-white px-3 py-2 text-xs font-semibold flex items-center justify-between border-b border-emerald-700">
                                                                 <div className="flex items-center gap-2">
-                                                                    <span className="bg-white text-[#107c41] px-1 rounded text-[9px] font-bold">XLSX</span>
+                                                                    <span className="bg-white text-[#107c41] px-1 rounded text-xs font-bold">XLSX</span>
                                                                     <span>questions_template.csv — Excel Grid View</span>
                                                                 </div>
-                                                                <span className="text-[10px] opacity-75">Comma-Separated (CSV)</span>
+                                                                <span className="text-xs opacity-75">Comma-Separated (CSV)</span>
                                                             </div>
 
                                                             {/* Excel Grid Layout */}
@@ -2126,7 +2126,7 @@ const AdminQuestionBank = () => {
                                                                     <tbody className="divide-y divide-slate-100 text-slate-700">
                                                                         {/* Row 2: Biology MCQ */}
                                                                         <tr>
-                                                                            <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-400 font-sans font-medium">2</td>
+                                                                            <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-600 font-sans font-medium">2</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 truncate max-w-[150px] font-sans">The most abundant chemical in living organisms is:</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 bg-rose-50 text-rose-800 font-semibold font-sans">Biology</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 font-sans">Biomolecules</td>
@@ -2143,7 +2143,7 @@ const AdminQuestionBank = () => {
                                                                         </tr>
                                                                         {/* Row 3: Chemistry MCQ */}
                                                                         <tr>
-                                                                            <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-400 font-sans font-medium">3</td>
+                                                                            <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-600 font-sans font-medium">3</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 truncate max-w-[150px] font-sans">What is the atomic number of carbon?</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 bg-emerald-50 text-emerald-800 font-semibold font-sans">Chemistry</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 font-sans">Structure of Atom</td>
@@ -2160,7 +2160,7 @@ const AdminQuestionBank = () => {
                                                                         </tr>
                                                                         {/* Row 4: Physics Numerical */}
                                                                         <tr>
-                                                                            <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-400 font-sans font-medium">4</td>
+                                                                            <td className="px-2 py-1.5 border-r border-slate-200 bg-slate-100 text-center text-slate-600 font-sans font-medium">4</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 truncate max-w-[150px] font-sans">A body of mass 2 kg is moving with velocity 10 m/s. Kinetic Energy in Joules is:</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 bg-blue-50 text-blue-800 font-semibold font-sans">Physics</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 font-sans">Work Energy Power</td>
@@ -2168,10 +2168,10 @@ const AdminQuestionBank = () => {
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 font-sans">Medium</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 text-center">4</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 text-center">0</td>
-                                                                            <td className="px-3 py-1.5 border-r border-slate-200 text-slate-300 italic text-[10px]">Leave Blank</td>
-                                                                            <td className="px-3 py-1.5 border-r border-slate-200 text-slate-300 italic text-[10px]">Leave Blank</td>
-                                                                            <td className="px-3 py-1.5 border-r border-slate-200 text-slate-300 italic text-[10px]">Leave Blank</td>
-                                                                            <td className="px-3 py-1.5 border-r border-slate-200 text-slate-300 italic text-[10px]">Leave Blank</td>
+                                                                            <td className="px-3 py-1.5 border-r border-slate-200 text-slate-300 italic text-xs">Leave Blank</td>
+                                                                            <td className="px-3 py-1.5 border-r border-slate-200 text-slate-300 italic text-xs">Leave Blank</td>
+                                                                            <td className="px-3 py-1.5 border-r border-slate-200 text-slate-300 italic text-xs">Leave Blank</td>
+                                                                            <td className="px-3 py-1.5 border-r border-slate-200 text-slate-300 italic text-xs">Leave Blank</td>
                                                                             <td className="px-3 py-1.5 border-r border-slate-200 bg-amber-50 text-amber-800 text-center font-bold font-sans">100</td>
                                                                             <td className="px-3 py-1.5 truncate max-w-[150px] font-sans">KE = 0.5 * m * v^2 = 0.5 * 2 * 100 = 100 J.</td>
                                                                         </tr>
@@ -2179,16 +2179,16 @@ const AdminQuestionBank = () => {
                                                                 </table>
                                                             </div>
                                                             {/* Excel Footer Sheet Tabs */}
-                                                            <div className="bg-slate-100 border-t border-slate-200 px-3 py-1 flex items-center gap-1.5 text-[10px] text-slate-600">
+                                                            <div className="bg-slate-100 border-t border-slate-200 px-3 py-1 flex items-center gap-1.5 text-xs text-slate-600">
                                                                 <div className="bg-white border-x border-t border-slate-300 text-emerald-700 px-3 py-1 font-bold rounded-t shadow-sm">
                                                                     Sheet1
                                                                 </div>
                                                                 <span className="opacity-40">|</span>
-                                                                <span className="cursor-pointer hover:underline text-slate-400 font-bold px-1">+</span>
+                                                                <span className="cursor-pointer hover:underline text-slate-500 font-bold px-1">+</span>
                                                             </div>
                                                         </div>
 
-                                                        <div className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed">
+                                                        <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed">
                                                             💡 <strong>Key Notice:</strong> For MCQ type, the <code className="bg-amber-100 text-amber-900 font-bold px-1 rounded">correctAnswer</code> column supports index matching (<code>0</code> for Option A, <code>1</code> for Option B, etc.) as well as direct letter indicators (<code>A</code>, <code>B</code>, <code>C</code>, <code>D</code>) or Option names. If any subject or chapter isn't already present in your database, the system scanner will let you auto-create them right below!
                                                         </div>
                                                     </div>
@@ -2197,27 +2197,27 @@ const AdminQuestionBank = () => {
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                                                         <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                             <span className="font-bold text-blue-700 block mb-1">text</span>
-                                                            <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
+                                                            <span className="text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
                                                             <p className="text-slate-600">The full question statement. Supports plain text, equations, and mathematical symbols.</p>
                                                         </div>
                                                         <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                             <span className="font-bold text-blue-700 block mb-1">subject</span>
-                                                            <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
+                                                            <span className="text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
                                                             <p className="text-slate-600">E.g., Physics, Chemistry, Biology, etc. If the subject doesn't exist, you can create it below automatically.</p>
                                                         </div>
                                                         <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                             <span className="font-bold text-blue-700 block mb-1">chapter</span>
-                                                            <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
+                                                            <span className="text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
                                                             <p className="text-slate-600">The chapter/category (e.g. Biomolecules). Can be automatically created on the fly during upload.</p>
                                                         </div>
                                                         <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                             <span className="font-bold text-blue-700 block mb-1">type</span>
-                                                            <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
+                                                            <span className="text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
                                                             <p className="text-slate-600">Must be exactly <span className="font-semibold text-slate-800">MCQ</span> or <span className="font-semibold text-slate-800">Numerical</span>.</p>
                                                         </div>
                                                         <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                             <span className="font-bold text-blue-700 block mb-1">correctAnswer</span>
-                                                            <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
+                                                            <span className="text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Required</span>
                                                             <p className="text-slate-600">
                                                                 For <strong>MCQ</strong>: Supports index (<code>0</code>-<code>3</code>) OR letter (<code>A</code>-<code>D</code>) OR full option text.
                                                                 For <strong>Numerical</strong>: Supports decimal values (e.g. <code>9.8</code>).
@@ -2225,7 +2225,7 @@ const AdminQuestionBank = () => {
                                                         </div>
                                                         <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                                                             <span className="font-bold text-blue-700 block mb-1">optionA - optionD</span>
-                                                            <span className="text-[10px] bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Conditional</span>
+                                                            <span className="text-xs bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider mb-1 inline-block">Conditional</span>
                                                             <p className="text-slate-600">Required for MCQ questions. Leave blank if type is Numerical.</p>
                                                         </div>
                                                     </div>
@@ -2257,7 +2257,7 @@ const AdminQuestionBank = () => {
                                                     <div className="text-xs font-semibold text-slate-700">
                                                         {importFile ? importFile.name : 'Choose Questions CSV file'}
                                                     </div>
-                                                    <div className="text-[10px] text-slate-400">
+                                                    <div className="text-xs text-slate-500">
                                                         {importFile ? `${(importFile.size / 1024).toFixed(1)} KB` : 'or drag and drop here'}
                                                     </div>
                                                 </div>
@@ -2270,22 +2270,22 @@ const AdminQuestionBank = () => {
                                                         <h4 className="font-bold text-amber-950 flex items-center gap-1.5 text-xs">
                                                             <AlertTriangle size={16} className="text-amber-600" /> Registry Additions Detected
                                                         </h4>
-                                                        <p className="text-[10px] text-amber-800 mt-1">
+                                                        <p className="text-xs text-amber-800 mt-1">
                                                             This CSV refers to new subjects, chapters, or exam categories. Select the button below to register them in the database instantly:
                                                         </p>
                                                         <div className="flex flex-wrap gap-1 mt-2">
                                                             {missingSubjects.map(sub => (
-                                                                <span key={sub} className="px-2 py-0.5 bg-rose-100 text-rose-800 rounded text-[9px] font-bold border border-rose-200 flex items-center gap-0.5">
+                                                                <span key={sub} className="px-2 py-0.5 bg-rose-100 text-rose-800 rounded text-xs font-bold border border-rose-200 flex items-center gap-0.5">
                                                                     Subject: {sub}
                                                                 </span>
                                                             ))}
                                                             {missingChapters.map(chap => (
-                                                                <span key={chap.name} className="px-2 py-0.5 bg-blue-100 text-blue-800 rounded text-[9px] font-bold border border-blue-200 flex items-center gap-0.5">
+                                                                <span key={chap.name} className="px-2 py-0.5 bg-blue-100 text-blue-800 rounded text-xs font-bold border border-blue-200 flex items-center gap-0.5">
                                                                     Chapter: {chap.name} ({chap.subject})
                                                                 </span>
                                                             ))}
                                                             {missingExams.map(exam => (
-                                                                <span key={exam} className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[9px] font-bold border border-emerald-200 flex items-center gap-0.5">
+                                                                <span key={exam} className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-xs font-bold border border-emerald-200 flex items-center gap-0.5">
                                                                     Exam: {exam}
                                                                 </span>
                                                             ))}
@@ -2350,7 +2350,7 @@ const AdminQuestionBank = () => {
                                                                     ) : hasWarnings ? (
                                                                         <span className="text-amber-600 font-bold">!</span>
                                                                     ) : (
-                                                                        <span className="text-emerald-600 font-bold">✓</span>
+                                                                        <span className="text-emerald-700 font-bold">✓</span>
                                                                     )}
                                                                 </td>
                                                                 <td className="px-3 py-2 max-w-xs text-slate-700">
@@ -2364,7 +2364,7 @@ const AdminQuestionBank = () => {
                                                                 <td className="px-3 py-2 text-slate-600">{row.subject}</td>
                                                                 <td className="px-3 py-2 text-slate-600">{row.chapter}</td>
                                                                 <td className="px-3 py-2 text-slate-600">{row.type}</td>
-                                                                <td className="px-3 py-2 text-[10px]">
+                                                                <td className="px-3 py-2 text-xs">
                                                                     {validation?.errors.length ? (
                                                                         <div className="text-rose-600 font-medium">
                                                                             {validation.errors.slice(0, 1).join(', ')}

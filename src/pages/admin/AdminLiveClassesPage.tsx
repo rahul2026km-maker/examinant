@@ -112,6 +112,8 @@ const AdminLiveClassesPage = () => {
 
     // Currently selected batch & assigned instructor
     const selectedBatch = batches.find(b => b.id === formData.batchId);
+    // Subjects chosen in the batch; older batches used their modules as subjects
+    const batchSubjects = selectedBatch?.subjects?.length ? selectedBatch.subjects : batchModules.map(m => m.title);
     const selectedBatchInstructor = selectedBatch?.instructor?.name?.trim();
 
     // Other educators excluding the batch instructor
@@ -139,9 +141,10 @@ const AdminLiveClassesPage = () => {
             try {
                 const mods = await curriculumService.getCourseModules(selectedId);
                 setBatchModules(mods);
-                // If batch has modules, auto-select the first module as subject
-                if (mods.length > 0) {
-                    setFormData(p => ({ ...p, subject: mods[0].title }));
+                // Auto-select the batch's first subject (older batches used modules as subjects)
+                const firstSubject = batch?.subjects?.[0] || mods[0]?.title;
+                if (firstSubject) {
+                    setFormData(p => ({ ...p, subject: firstSubject }));
                     setIsCustomSubject(false);
                 } else {
                     const catSubs = CATEGORY_SUBJECTS[nextExamCat] || [];
@@ -166,7 +169,7 @@ const AdminLiveClassesPage = () => {
             return {
                 ...p,
                 examCategory: cat,
-                subject: (batchModules.length === 0 && catSubs.length > 0 && !isCustomSubject) ? catSubs[0] : p.subject
+                subject: (batchSubjects.length === 0 && catSubs.length > 0 && !isCustomSubject) ? catSubs[0] : p.subject
             };
         });
     };
@@ -329,7 +332,7 @@ const AdminLiveClassesPage = () => {
                         <Sparkles size={18} className="fill-rose-600" />
                         <span className="text-xs font-black uppercase tracking-widest">Streaming & Live LMS</span>
                     </div>
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight">Live Classes Hub</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Live Classes Hub</h1>
                     <p className="text-slate-500 font-medium text-sm mt-1">Schedule interactive live lectures, broadcast video feeds, and manage classroom sessions.</p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -392,7 +395,7 @@ const AdminLiveClassesPage = () => {
             {/* Filters Bar */}
             <div className="flex flex-col md:flex-row gap-4 bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
                 <div className="relative flex-1">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
                     <input
                         type="text"
                         placeholder="Search live classes by title, educator, subject..."
@@ -459,7 +462,7 @@ const AdminLiveClassesPage = () => {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="border-b border-slate-100 bg-slate-50/60 text-slate-400 uppercase text-[11px] font-black tracking-wider">
+                                <tr className="border-b border-slate-100 bg-slate-50/60 text-slate-500 uppercase text-xs font-black tracking-wider">
                                     <th className="py-4 px-6">Class Information</th>
                                     <th className="py-4 px-6">Exam & Subject</th>
                                     <th className="py-4 px-6">Schedule Time</th>
@@ -483,12 +486,12 @@ const AdminLiveClassesPage = () => {
                                                     <div className="flex items-center gap-2 flex-wrap">
                                                         <h3 className="font-extrabold text-slate-900 leading-snug line-clamp-1">{item.title}</h3>
                                                         {item.batchName && (
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
                                                                 <Layers size={10} /> {item.batchName}
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <p className="text-xs text-slate-400 font-medium line-clamp-1">Educator: {item.educatorName}</p>
+                                                    <p className="text-xs text-slate-500 font-medium line-clamp-1">Educator: {item.educatorName}</p>
                                                 </div>
                                             </div>
                                         </td>
@@ -505,7 +508,7 @@ const AdminLiveClassesPage = () => {
                                                 <p className="font-bold text-slate-800">
                                                     {item.scheduledStartTime ? new Date(item.scheduledStartTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Flexible'}
                                                 </p>
-                                                <p className="text-slate-400 font-medium">{item.durationMinutes} Mins Duration</p>
+                                                <p className="text-slate-500 font-medium">{item.durationMinutes} Mins Duration</p>
                                             </div>
                                         </td>
                                         <td className="py-4 px-6">
@@ -552,7 +555,7 @@ const AdminLiveClassesPage = () => {
                                                 </button>
                                                 <button
                                                     onClick={() => handleDelete(item.id)}
-                                                    className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                    className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                                                     title="Delete"
                                                 >
                                                     <Trash2 size={16} />
@@ -580,7 +583,7 @@ const AdminLiveClassesPage = () => {
                             </div>
                             <button
                                 onClick={() => setIsModalOpen(false)}
-                                className="p-2 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100"
+                                className="p-2 text-slate-500 hover:text-slate-700 rounded-full hover:bg-slate-100"
                             >
                                 ✕
                             </button>
@@ -606,7 +609,7 @@ const AdminLiveClassesPage = () => {
                                         <Layers size={14} className="text-indigo-600" />
                                         <span>Target Batch / Course</span>
                                     </span>
-                                    <span className="text-[10px] text-slate-400 font-bold lowercase">(optional / assign to batch)</span>
+                                    <span className="text-xs text-slate-500 font-bold lowercase">(optional / assign to batch)</span>
                                 </label>
                                 <select
                                     value={formData.batchId || ''}
@@ -621,13 +624,13 @@ const AdminLiveClassesPage = () => {
                                     ))}
                                 </select>
                                 {formData.batchName && (
-                                    <div className="text-[11px] text-indigo-700 font-bold flex items-center justify-between flex-wrap gap-2 mt-1 bg-indigo-50/70 border border-indigo-100 px-3 py-2 rounded-lg">
+                                    <div className="text-xs text-indigo-700 font-bold flex items-center justify-between flex-wrap gap-2 mt-1 bg-indigo-50/70 border border-indigo-100 px-3 py-2 rounded-lg">
                                         <span className="flex items-center gap-1.5">
                                             <CheckCircle2 size={13} className="text-indigo-600 shrink-0" />
                                             <span>Linked to Batch: <strong>{formData.batchName}</strong></span>
                                         </span>
                                         {selectedBatchInstructor && (
-                                            <span className="text-[10px] bg-indigo-100/80 text-indigo-800 px-2 py-0.5 rounded font-extrabold">
+                                            <span className="text-xs bg-indigo-100/80 text-indigo-800 px-2 py-0.5 rounded font-extrabold">
                                                 Faculty: {selectedBatchInstructor}
                                             </span>
                                         )}
@@ -653,7 +656,7 @@ const AdminLiveClassesPage = () => {
                                         <button
                                             type="button"
                                             onClick={() => setIsCustomSubject(p => !p)}
-                                            className="text-[11px] text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer"
+                                            className="text-xs text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer"
                                         >
                                             {isCustomSubject ? '← Select from list' : '+ Type custom'}
                                         </button>
@@ -670,7 +673,7 @@ const AdminLiveClassesPage = () => {
                                                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600"
                                                 autoFocus
                                             />
-                                            <p className="text-[10px] text-slate-400 mt-1">Typing custom subject. Click "Select from list" to choose from batch subjects.</p>
+                                            <p className="text-xs text-slate-500 mt-1">Typing custom subject. Click "Select from list" to choose from batch subjects.</p>
                                         </div>
                                     ) : (
                                         <select
@@ -686,10 +689,10 @@ const AdminLiveClassesPage = () => {
                                             className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600 cursor-pointer"
                                         >
                                             <option value="">-- Choose Subject --</option>
-                                            {batchModules.length > 0 && (
-                                                <optgroup label={`📚 ${formData.batchName || 'Batch'} Curriculum Modules`}>
-                                                    {batchModules.map(m => (
-                                                        <option key={m.id} value={m.title}>{m.title}</option>
+                                            {batchSubjects.length > 0 && (
+                                                <optgroup label={`📚 ${formData.batchName || 'Batch'} Subjects`}>
+                                                    {batchSubjects.map(name => (
+                                                        <option key={name} value={name}>{name}</option>
                                                     ))}
                                                 </optgroup>
                                             )}
@@ -705,14 +708,14 @@ const AdminLiveClassesPage = () => {
                                                     <option key={s} value={s}>{s}</option>
                                                 ))}
                                             </optgroup>
-                                            {formData.subject && !batchModules.some(m => m.title === formData.subject) && !categorySubjects.includes(formData.subject) && !systemSubjects.includes(formData.subject) && (
+                                            {formData.subject && !batchSubjects.includes(formData.subject) && !categorySubjects.includes(formData.subject) && !systemSubjects.includes(formData.subject) && (
                                                 <option value={formData.subject}>{formData.subject} (Custom Selected)</option>
                                             )}
                                             <option value="__custom__">✏️ + Enter Custom Subject...</option>
                                         </select>
                                     )}
                                     {isLoadingModules && (
-                                        <p className="text-[10px] text-indigo-600 flex items-center gap-1.5 font-bold animate-pulse mt-1">
+                                        <p className="text-xs text-indigo-600 flex items-center gap-1.5 font-bold animate-pulse mt-1">
                                             <Loader2 size={11} className="animate-spin" /> Loading batch curriculum modules...
                                         </p>
                                     )}
@@ -726,7 +729,7 @@ const AdminLiveClassesPage = () => {
                                         <button
                                             type="button"
                                             onClick={() => setIsCustomEducator(p => !p)}
-                                            className="text-[11px] text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer"
+                                            className="text-xs text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer"
                                         >
                                             {isCustomEducator ? '← Select from list' : '+ Type custom'}
                                         </button>
@@ -743,7 +746,7 @@ const AdminLiveClassesPage = () => {
                                                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600"
                                                 autoFocus
                                             />
-                                            <p className="text-[10px] text-slate-400 mt-1">Typing custom educator name. Click "Select from list" to pick existing faculty.</p>
+                                            <p className="text-xs text-slate-500 mt-1">Typing custom educator name. Click "Select from list" to pick existing faculty.</p>
                                         </div>
                                     ) : (
                                         <select
@@ -843,7 +846,7 @@ const AdminLiveClassesPage = () => {
                                         onChange={(e) => setFormData(p => ({ ...p, streamUrl: e.target.value }))}
                                         className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600"
                                     />
-                                    <p className="text-[11px] text-slate-400 font-medium">External streaming URL for YouTube, Zoom, or custom embeds.</p>
+                                    <p className="text-xs text-slate-500 font-medium">External streaming URL for YouTube, Zoom, or custom embeds.</p>
                                 </div>
                             ) : (
                                 <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200/80 text-blue-950 text-xs space-y-1">
@@ -851,7 +854,7 @@ const AdminLiveClassesPage = () => {
                                         <Sparkles size={14} className="fill-blue-600 text-blue-600" />
                                         <span>Automated Virtual Classroom Ready</span>
                                     </div>
-                                    <p className="text-blue-900/80 text-[11px] font-medium leading-relaxed">
+                                    <p className="text-blue-900/80 text-xs font-medium leading-relaxed">
                                         No external links required! A private, encrypted Jitsi / 8x8 JaaS virtual room with RSA-256 JWT host permissions and student restrictions will be created automatically.
                                     </p>
                                 </div>

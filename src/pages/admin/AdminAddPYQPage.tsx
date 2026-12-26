@@ -183,7 +183,7 @@ const AdminAddPYQPage = () => {
 
     return (
         <motion.div
-            className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6"
+            className="max-w-4xl mx-auto space-y-6"
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.25 }}
@@ -232,10 +232,10 @@ const AdminAddPYQPage = () => {
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                                <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
                                     Add New PYQ Paper
                                 </h1>
-                                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200">
+                                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-blue-50 text-blue-700 border border-blue-200">
                                     <Sparkles size={11} /> Official Exam Paper
                                 </span>
                             </div>
@@ -285,7 +285,7 @@ const AdminAddPYQPage = () => {
                                         ))}
                                         <option value="General">General</option>
                                     </select>
-                                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                                         </svg>
@@ -356,7 +356,7 @@ const AdminAddPYQPage = () => {
                                 </div>
                                 <div className="flex-1">
                                     <div className="font-black text-sm">Official PDF Paper</div>
-                                    <p className="text-[11px] text-slate-500">
+                                    <p className="text-xs text-slate-500">
                                         Printable & downloadable authentic question paper
                                     </p>
                                 </div>
@@ -390,7 +390,7 @@ const AdminAddPYQPage = () => {
                                 </div>
                                 <div className="flex-1">
                                     <div className="font-black text-sm">Interactive Online Test</div>
-                                    <p className="text-[11px] text-slate-500">
+                                    <p className="text-xs text-slate-500">
                                         Timed mock exam with instant computer evaluation
                                     </p>
                                 </div>
@@ -427,7 +427,7 @@ const AdminAddPYQPage = () => {
                                         <span className="text-xs font-black text-slate-800 block">
                                             Choose PDF File from Computer
                                         </span>
-                                        <span className="text-[11px] text-slate-400">PDF documents up to 50MB</span>
+                                        <span className="text-xs text-slate-500">PDF documents up to 50MB</span>
                                     </div>
                                     <input
                                         type="file"
@@ -443,7 +443,7 @@ const AdminAddPYQPage = () => {
                                         Or Paste Direct PDF Link
                                     </label>
                                     <div className="relative">
-                                        <LinkIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                        <LinkIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                                         <input
                                             type="url"
                                             value={formData.fileUrl}
@@ -452,7 +452,7 @@ const AdminAddPYQPage = () => {
                                             className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-600"
                                         />
                                     </div>
-                                    <p className="text-[10px] text-slate-400">
+                                    <p className="text-xs text-slate-500">
                                         Uploaded PDF documents are saved securely to cloud storage and can be viewed or downloaded directly.
                                     </p>
                                 </div>
@@ -461,7 +461,7 @@ const AdminAddPYQPage = () => {
                             {formData.fileUrl && (
                                 <div className="p-4 bg-emerald-50/90 border border-emerald-300 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                        <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm">
                                             <FileCheck size={20} />
                                         </div>
                                         <div className="min-w-0">
@@ -469,13 +469,13 @@ const AdminAddPYQPage = () => {
                                                 <span className="text-xs font-black text-emerald-950 truncate max-w-[240px] sm:max-w-md">
                                                     {uploadedFileInfo?.name || 'Attached PDF Document'}
                                                 </span>
-                                                <span className="text-[10px] bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full font-black shrink-0">
+                                                <span className="text-xs bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full font-black shrink-0">
                                                     ✓ Ready
                                                 </span>
                                             </div>
-                                            <div className="text-[11px] text-emerald-700 truncate">
+                                            <div className="text-xs text-emerald-700 truncate">
                                                 {uploadedFileInfo?.size ? `${uploadedFileInfo.size} • ` : ''}
-                                                <span className="font-mono text-[10px] text-emerald-800 underline truncate">
+                                                <span className="font-mono text-xs text-emerald-800 underline truncate">
                                                     {formData.fileUrl}
                                                 </span>
                                             </div>
@@ -519,7 +519,7 @@ const AdminAddPYQPage = () => {
                                 </div>
                             ) : (
                                 <div className="relative">
-                                    <PenTool size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                                    <PenTool size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
                                     <select
                                         required
                                         value={formData.testId}
@@ -533,7 +533,7 @@ const AdminAddPYQPage = () => {
                                             </option>
                                         ))}
                                     </select>
-                                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                                         </svg>
@@ -577,7 +577,7 @@ const AdminAddPYQPage = () => {
                                 </label>
 
                                 <div className="flex-1 relative">
-                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-black">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-black">
                                         ₹
                                     </span>
                                     <input

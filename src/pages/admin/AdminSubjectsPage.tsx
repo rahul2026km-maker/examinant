@@ -84,13 +84,13 @@ const AdminSubjectsPage = () => {
 
     return (
         <motion.div
-            className="p-4 md:p-6 lg:p-8 max-w-6xl mx-auto space-y-6"
+            className="max-w-6xl mx-auto space-y-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
         >
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-slate-900">Manage Subjects</h1>
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Manage Subjects</h1>
                     <p className="text-slate-500 mt-2">Add, edit, or remove subject categories from the admin dashboard.</p>
                 </div>
                 
@@ -104,7 +104,7 @@ const AdminSubjectsPage = () => {
                                 <h2 className="text-lg font-bold text-slate-900">Subject List</h2>
                                 <p className="text-sm text-slate-500">Current subjects available in the admin dashboard.</p>
                             </div>
-                            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+                            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-600">
                                 {subjects.length} subjects
                             </span>
                         </div>
@@ -220,7 +220,7 @@ const AdminSubjectsPage = () => {
                         <button
                             type="submit"
                             disabled={isSaving}
-                            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700 transition"
+                            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800 transition"
                         >
                             <Save size={18} />
                             Save Changes

@@ -289,7 +289,7 @@ const AdminPYQsPage = () => {
 
     return (
         <motion.div
-            className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-6"
+            className="max-w-7xl mx-auto space-y-6"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
         >
@@ -320,7 +320,7 @@ const AdminPYQsPage = () => {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
                 <div>
                     <div className="flex items-center gap-2.5">
-                        <h1 className="text-2xl font-black text-slate-800 tracking-tight">Manage PYQs</h1>
+                        <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">Manage PYQs</h1>
                         <span className="px-3 py-1 rounded-full text-xs font-black bg-blue-50 text-blue-700 border border-blue-200">
                             {pyqs.length} Total Papers
                         </span>
@@ -345,7 +345,7 @@ const AdminPYQsPage = () => {
                     <div className="relative flex-1 max-w-md">
                         <Search
                             size={18}
-                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
                         />
                         <input
                             type="text"
@@ -403,7 +403,7 @@ const AdminPYQsPage = () => {
                 {/* Table Content */}
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
-                        <thead className="bg-slate-50/80 text-slate-500 text-[11px] font-black uppercase tracking-wider border-b border-slate-100">
+                        <thead className="bg-slate-50/80 text-slate-500 text-xs font-black uppercase tracking-wider border-b border-slate-100">
                             <tr>
                                 <th className="px-5 py-4">Title & Details</th>
                                 <th className="px-4 py-4">Category</th>
@@ -419,15 +419,15 @@ const AdminPYQsPage = () => {
                                 <tr>
                                     <td colSpan={7} className="text-center py-16">
                                         <Loader2 className="animate-spin inline text-blue-600 mb-2" size={32} />
-                                        <p className="text-slate-400 font-bold text-xs">Loading previous year papers...</p>
+                                        <p className="text-slate-500 font-bold text-xs">Loading previous year papers...</p>
                                     </td>
                                 </tr>
                             ) : filteredPyqs.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7} className="text-center py-16 text-slate-400 space-y-2">
+                                    <td colSpan={7} className="text-center py-16 text-slate-500 space-y-2">
                                         <FileText size={40} className="mx-auto text-slate-300" />
                                         <p className="font-bold text-slate-600">No PYQs found matching your filters.</p>
-                                        <p className="text-xs text-slate-400">Try adjusting your search terms or add a new PYQ.</p>
+                                        <p className="text-xs text-slate-500">Try adjusting your search terms or add a new PYQ.</p>
                                     </td>
                                 </tr>
                             ) : (
@@ -451,12 +451,12 @@ const AdminPYQsPage = () => {
                                                         <h3 className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug line-clamp-2">
                                                             {pyq.title}
                                                         </h3>
-                                                        <div className="flex items-center gap-2 mt-1 text-xs text-slate-400">
+                                                        <div className="flex items-center gap-2 mt-1 text-xs text-slate-500">
                                                             <span>{pyq.type === 'test' ? 'Online Interactive Test' : 'Official PDF Paper'}</span>
                                                             {pyq.fileUrl && (
                                                                 <>
                                                                     <span>•</span>
-                                                                    <span className="text-emerald-600 font-bold">PDF Attached</span>
+                                                                    <span className="text-emerald-700 font-bold">PDF Attached</span>
                                                                 </>
                                                             )}
                                                         </div>
@@ -481,7 +481,7 @@ const AdminPYQsPage = () => {
                                             {/* Type */}
                                             <td className="px-3 py-4 whitespace-nowrap text-center">
                                                 <span
-                                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black uppercase tracking-wider ${
+                                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-black uppercase tracking-wider ${
                                                         pyq.type === 'test'
                                                             ? 'bg-purple-100 text-purple-700 border border-purple-200'
                                                             : 'bg-blue-100 text-blue-700 border border-blue-200'
@@ -509,7 +509,7 @@ const AdminPYQsPage = () => {
                                             {/* Price */}
                                             <td className="px-4 py-4 whitespace-nowrap text-center font-bold">
                                                 {pyq.price === 0 ? (
-                                                    <span className="text-emerald-600 font-extrabold text-xs bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                                                    <span className="text-emerald-700 font-extrabold text-xs bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                                                         FREE
                                                     </span>
                                                 ) : (
@@ -529,14 +529,14 @@ const AdminPYQsPage = () => {
                                                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-sm active:scale-95 border ${
                                                             isApproved
                                                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100 hover:border-emerald-400'
-                                                                : 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600 hover:shadow-amber-500/25'
+                                                                : 'bg-amber-700 hover:bg-amber-800 text-white border-amber-700 hover:shadow-amber-500/25'
                                                         }`}
                                                         title={isApproved ? "Click to Mark as Pending" : "Click to Approve Paper"}
                                                     >
                                                         {isProcessing ? (
                                                             <Loader2 size={13} className="animate-spin" />
                                                         ) : isApproved ? (
-                                                            <CheckCircle2 size={13} className="text-emerald-600" />
+                                                            <CheckCircle2 size={13} className="text-emerald-700" />
                                                         ) : (
                                                             <Check size={13} />
                                                         )}
@@ -567,7 +567,7 @@ const AdminPYQsPage = () => {
                                                     {pyq.type === 'pdf' && (
                                                         <button
                                                             onClick={() => handleDownloadPYQ(pyq)}
-                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95"
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-700 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-700 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95"
                                                             title="Download exact uploaded PDF"
                                                         >
                                                             <Download size={13} />
@@ -616,7 +616,7 @@ const AdminPYQsPage = () => {
                                         <p className="text-xs text-blue-100">Update paper title, category, file, or approval status</p>
                                     </div>
                                 </div>
-                                <button
+                                <button aria-label="Close"
                                     onClick={() => setEditingPyq(null)}
                                     className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-white"
                                 >
@@ -759,20 +759,20 @@ const AdminPYQsPage = () => {
                                         {editFormData.fileUrl && (
                                             <div className="flex items-center justify-between gap-2 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs font-bold">
                                                 <div className="flex items-center gap-1.5 min-w-0">
-                                                    <Check size={14} className="text-emerald-600 shrink-0" />
-                                                    <span className="truncate font-mono text-[11px]">{editFormData.fileUrl}</span>
+                                                    <Check size={14} className="text-emerald-700 shrink-0" />
+                                                    <span className="truncate font-mono text-xs">{editFormData.fileUrl}</span>
                                                 </div>
                                                 <button
                                                     type="button"
                                                     onClick={() => handleViewPYQ({ title: editFormData.title, category: editFormData.category, fileUrl: editFormData.fileUrl })}
-                                                    className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                                                    className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
                                                 >
                                                     <Eye size={12} />
                                                     <span>Preview</span>
                                                 </button>
                                             </div>
                                         )}
-                                        <p className="text-[11px] text-slate-400">
+                                        <p className="text-xs text-slate-500">
                                             The uploaded PDF will be opened directly when clicking View, and downloaded when clicking Download.
                                         </p>
                                     </div>

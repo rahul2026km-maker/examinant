@@ -207,7 +207,7 @@ export default function SeriesTestsDrawer({ seriesId, seriesName, isOpen, onClos
                                 >
                                     <Plus size={14} /> Add Test
                                 </button>
-                                <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl text-slate-500 transition-colors">
+                                <button aria-label="Close" onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl text-slate-500 transition-colors">
                                     <X size={20} />
                                 </button>
                             </div>
@@ -222,10 +222,10 @@ export default function SeriesTestsDrawer({ seriesId, seriesName, isOpen, onClos
                             ) : tests.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center h-60 text-center px-8">
                                     <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
-                                        <BookOpen className="text-slate-400" size={28} />
+                                        <BookOpen className="text-slate-500" size={28} />
                                     </div>
                                     <p className="font-semibold text-slate-700">No tests yet</p>
-                                    <p className="text-sm text-slate-400 mt-1">Click "Add Test" above to create the first test in this series.</p>
+                                    <p className="text-sm text-slate-500 mt-1">Click "Add Test" above to create the first test in this series.</p>
                                 </div>
                             ) : (
                                 <div className="divide-y divide-slate-100">
@@ -242,14 +242,14 @@ export default function SeriesTestsDrawer({ seriesId, seriesName, isOpen, onClos
                                                     <div className="flex items-start justify-between gap-3">
                                                         <div className="flex-1 min-w-0">
                                                             <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                                                                <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${STATUS_COLORS[test.status]}`}>
+                                                                <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded-full ${STATUS_COLORS[test.status]}`}>
                                                                     {test.status}
                                                                 </span>
-                                                                <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${TYPE_COLORS[test.testType] || 'bg-slate-100 text-slate-600'}`}>
+                                                                <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded-full ${TYPE_COLORS[test.testType] || 'bg-slate-100 text-slate-600'}`}>
                                                                     {TYPE_LABELS[test.testType] || test.testType}
                                                                 </span>
                                                                 {test.isOMR && (
-                                                                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
+                                                                    <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
                                                                         OMR
                                                                     </span>
                                                                 )}
@@ -271,7 +271,7 @@ export default function SeriesTestsDrawer({ seriesId, seriesName, isOpen, onClos
                                                         <div className="flex items-center gap-1 flex-shrink-0">
                                                             <button
                                                                 onClick={() => setPreviewTestId(test.id)}
-                                                                className="p-2 hover:bg-indigo-50 rounded-lg text-slate-400 hover:text-indigo-600 transition-colors"
+                                                                className="p-2 hover:bg-indigo-50 rounded-lg text-slate-500 hover:text-indigo-600 transition-colors"
                                                                 title="Preview as Student"
                                                             >
                                                                 <Eye size={15} />
@@ -287,13 +287,13 @@ export default function SeriesTestsDrawer({ seriesId, seriesName, isOpen, onClos
                                                                 onClick={() => togglePublish(test)}
                                                                 disabled={publishingId === test.id}
                                                                 title={test.status === 'published' ? 'Unpublish' : 'Publish'}
-                                                                className={`p-2 rounded-lg transition-colors ${test.status === 'published' ? 'text-green-600 hover:bg-green-50' : 'text-slate-400 hover:bg-green-50 hover:text-green-600'}`}
+                                                                className={`p-2 rounded-lg transition-colors ${test.status === 'published' ? 'text-green-700 hover:bg-green-50' : 'text-slate-500 hover:bg-green-50 hover:text-green-600'}`}
                                                             >
                                                                 {publishingId === test.id ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle size={15} />}
                                                             </button>
                                                             <button
                                                                 onClick={() => setConfirmDeleteId(test.id)}
-                                                                className="p-2 hover:bg-red-50 rounded-lg text-slate-400 hover:text-red-600 transition-colors"
+                                                                className="p-2 hover:bg-red-50 rounded-lg text-slate-500 hover:text-red-600 transition-colors"
                                                                 title="Delete Test"
                                                             >
                                                                 <Trash2 size={15} />
@@ -323,7 +323,7 @@ export default function SeriesTestsDrawer({ seriesId, seriesName, isOpen, onClos
                                                                                 <span className="font-semibold text-slate-700">{sec.name}</span>
                                                                                 <div className="flex items-center gap-3 text-slate-500">
                                                                                     <span>Q{sec.questionStartIndex}–{sec.questionEndIndex}</span>
-                                                                                    <span className="text-green-600 font-bold">+{sec.marksCorrect}</span>
+                                                                                    <span className="text-green-700 font-bold">+{sec.marksCorrect}</span>
                                                                                     <span className="text-red-500 font-bold">{sec.marksWrong}</span>
                                                                                 </div>
                                                                             </div>
@@ -335,7 +335,7 @@ export default function SeriesTestsDrawer({ seriesId, seriesName, isOpen, onClos
                                                                         <span className="ml-2 text-sm text-slate-500">Loading questions...</span>
                                                                     </div>
                                                                 ) : qs.length === 0 ? (
-                                                                    <div className="text-center py-6 text-sm text-slate-400">
+                                                                    <div className="text-center py-6 text-sm text-slate-500">
                                                                         No questions assigned yet.
                                                                     </div>
                                                                 ) : (
@@ -346,27 +346,27 @@ export default function SeriesTestsDrawer({ seriesId, seriesName, isOpen, onClos
                                                                         {qs.map((q, idx) => (
                                                                             <div key={q.id || `q-${idx}`} className="bg-white rounded-xl p-3 border border-slate-200">
                                                                                 <div className="flex items-start gap-3">
-                                                                                    <span className="text-xs font-bold text-slate-400 bg-slate-100 rounded-lg w-8 h-6 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                                                                    <span className="text-xs font-bold text-slate-600 bg-slate-100 rounded-lg w-8 h-6 flex items-center justify-center flex-shrink-0 mt-0.5">
                                                                                         {idx + 1}
                                                                                     </span>
                                                                                     <div className="flex-1 min-w-0">
                                                                                         <p className="text-xs text-slate-700 leading-relaxed line-clamp-2">{q.text}</p>
                                                                                         <div className="flex items-center gap-2 mt-1.5">
-                                                                                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${q.type === 'MCQ' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}`}>{q.type}</span>
-                                                                                            <span className="text-[10px] text-slate-400">{q.subject}</span>
-                                                                                            <span className={`text-[10px] font-bold ${q.difficulty === 'Easy' ? 'text-green-600' : q.difficulty === 'Hard' ? 'text-red-500' : 'text-amber-600'}`}>{q.difficulty}</span>
+                                                                                            <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${q.type === 'MCQ' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}`}>{q.type}</span>
+                                                                                            <span className="text-xs text-slate-500">{q.subject}</span>
+                                                                                            <span className={`text-xs font-bold ${q.difficulty === 'Easy' ? 'text-green-700' : q.difficulty === 'Hard' ? 'text-red-500' : 'text-amber-600'}`}>{q.difficulty}</span>
                                                                                         </div>
                                                                                         {q.type === 'MCQ' && q.options && (
                                                                                             <div className="grid grid-cols-2 gap-1 mt-2">
                                                                                                 {q.options.map((opt, oi) => (
-                                                                                                    <div key={oi} className={`text-[10px] px-2 py-1 rounded-md flex items-center gap-1.5 ${oi === q.correctAnswer ? 'bg-green-100 text-green-700 font-bold' : 'bg-slate-50 text-slate-600'}`}>
+                                                                                                    <div key={oi} className={`text-xs px-2 py-1 rounded-md flex items-center gap-1.5 ${oi === q.correctAnswer ? 'bg-green-100 text-green-700 font-bold' : 'bg-slate-50 text-slate-600'}`}>
                                                                                                         <span className="font-bold">{['A', 'B', 'C', 'D'][oi]}.</span> {opt}
                                                                                                     </div>
                                                                                                 ))}
                                                                                             </div>
                                                                                         )}
                                                                                         {q.type === 'Numerical' && (
-                                                                                            <div className="mt-1.5 text-[10px] bg-amber-50 text-amber-700 px-2 py-1 rounded-md font-mono font-bold inline-block">
+                                                                                            <div className="mt-1.5 text-xs bg-amber-50 text-amber-700 px-2 py-1 rounded-md font-mono font-bold inline-block">
                                                                                                 Answer: {q.correctAnswer}
                                                                                             </div>
                                                                                         )}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -10,7 +10,8 @@ import { db } from '../../firebase';
 import { collection, onSnapshot, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
 import type { TestSeries } from '../../types/test.types';
-import { getAllTestSeries, sortTestSeriesWithDemoFirst } from '../../services/testSeriesService';
+import { getAllTestSeries, getTestSeries, sortTestSeriesWithDemoFirst } from '../../services/testSeriesService';
+import { batchContentService } from '../../services/batchContentService';
 import TestSeriesCard from '../../components/landing/TestSeriesCard';
 import { loadRazorpay } from '../../utils/razorpay';
 import { studentService } from '../../services/studentService';
@@ -251,7 +252,7 @@ const SeriesCard = ({
                                 </span>
                             </div>
                             <p className="text-slate-400 text-xs font-bold mt-1 uppercase tracking-wider">
-                                Purchased on {formattedPurchaseDate} • Valid till {formattedValidityDate}
+                                {purchase.id.startsWith('batch-') ? 'Included with your batch' : `Purchased on ${formattedPurchaseDate} • Valid till ${formattedValidityDate}`}
                             </p>
                         </div>
                     </div>
@@ -300,7 +301,7 @@ const SeriesCard = ({
                                     </span>
                                 </div>
                                 <p className="text-slate-300 text-xs font-semibold mt-1">
-                                    Purchased on {formattedPurchaseDate} • Valid till {formattedValidityDate}
+                                    {purchase.id.startsWith('batch-') ? 'Included with your batch' : `Purchased on ${formattedPurchaseDate} • Valid till ${formattedValidityDate}`}
                                 </p>
                             </div>
                         </div>
@@ -521,7 +522,8 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
 
     // Catalog state (All Tests)
     const [tests, setTests] = useState<TestSeries[]>([]);
-    const [purchasedTestIds, setPurchasedTestIds] = useState<Set<string>>(new Set());
+    const [seriesInfo, setSeriesInfo] = useState<Record<string, TestSeries>>({});
+    const [directTestIds, setPurchasedTestIds] = useState<Set<string>>(new Set());
     const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
@@ -530,7 +532,24 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
     const exams = useExamList();
 
     // My Tests state
-    const [purchasedTests, setPurchasedTests] = useState<PurchasedTest[]>([]);
+    const [directPurchases, setPurchasedTests] = useState<PurchasedTest[]>([]);
+    const [batchSeriesIds, setBatchSeriesIds] = useState<Set<string>>(new Set());
+
+    // Bought directly, plus everything included in the student's batches
+    const purchasedTestIds = useMemo(() => new Set([...directTestIds, ...batchSeriesIds]), [directTestIds, batchSeriesIds]);
+    const purchasedTests = useMemo<PurchasedTest[]>(() => [
+        ...directPurchases,
+        ...Array.from(batchSeriesIds).filter(id => !directTestIds.has(id)).map(id => ({
+            id: `batch-${id}`,
+            seriesId: id,
+            testId: id,
+            testTitle: seriesInfo[id]?.name || 'Test Series',
+            seriesTitle: seriesInfo[id]?.name || 'Test Series',
+            category: seriesInfo[id]?.examCategory || 'Included with your batch',
+            price: 0,
+            purchaseDate: null
+        }))
+    ], [directPurchases, directTestIds, batchSeriesIds, seriesInfo]);
     const [attemptsMap, setAttemptsMap] = useState<Record<string, Attempt[]>>({});
     const [mySeriesTests, setMySeriesTests] = useState<TestItem[]>([]);
     const [validSeriesIds, setValidSeriesIds] = useState<Set<string>>(new Set());
@@ -542,7 +561,7 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
             try {
                 let data = await getAllTestSeries({ status: 'published' });
                 if (!data || data.length === 0) {
-                    data = await getAllTestSeries();
+                    data = (await getAllTestSeries()).filter(series => !series.batchOnlyId);
                 }
                 setTests(Array.isArray(data) ? data : []);
             } catch (error) {
@@ -554,6 +573,23 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
         };
         fetchTests();
     }, []);
+
+    // Test series included in the student's batches
+    useEffect(() => {
+        if (!currentUser) return;
+        const loadBatchSeries = async () => {
+            try {
+                const { testSeriesIds } = await batchContentService.getIncludedContent(currentUser.uid);
+                const series = await Promise.all(Array.from(testSeriesIds).map(id => getTestSeries(id)));
+                const found = series.filter(s => s !== null);
+                setSeriesInfo(Object.fromEntries(found.map(s => [s.id, s])));
+                setBatchSeriesIds(new Set(found.map(s => s.id)));
+            } catch (error) {
+                console.error("Error loading test series included in batches:", error);
+            }
+        };
+        loadBatchSeries();
+    }, [currentUser]);
 
     // Listen to User Purchases & Attempts
     useEffect(() => {
