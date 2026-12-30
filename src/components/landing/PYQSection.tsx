@@ -161,7 +161,7 @@ const PYQSection = () => {
 
   const handleOpenPackage = (cfg: PackageCardConfig) => {
     const matched = packages.find((pkg) =>
-      `${pkg.title || ''} ${pkg.category || ''}`
+      `${pkg.title || ''} ${pkg.examCategory || ''}`
         .toLowerCase()
         .includes(cfg.matchKey)
     );
