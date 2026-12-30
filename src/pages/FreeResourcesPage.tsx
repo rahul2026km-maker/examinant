@@ -160,7 +160,7 @@ const FreeResourcesPage = () => {
     const visiblePackages = useMemo(() => {
         if (!categoryParam) return packages;
         return packages.filter((p) =>
-            `${p.title || ''} ${p.category || ''}`
+            `${p.title || ''} ${p.examCategory || ''}`
                 .toLowerCase()
                 .includes(categoryParam.toLowerCase())
         );
@@ -329,7 +329,7 @@ const FreeResourcesPage = () => {
                                                     <div>
                                                         <div className="flex items-start justify-between gap-2 mb-3">
                                                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-sky-500/15 border border-sky-400/35 text-sky-300">
-                                                                {pkg.category || 'PYQ Bundle'}
+                                                                {pkg.examCategory || 'PYQ Bundle'}
                                                             </span>
                                                             <span
                                                                 className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase"
