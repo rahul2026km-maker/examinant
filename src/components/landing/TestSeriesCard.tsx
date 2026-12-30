@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useState, useEffect } from 'react';
 import { db } from '../../firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
+import logo from '../../assets/logo.png';
 
 interface TestSeriesProps {
     id?: string;
@@ -20,6 +21,7 @@ interface TestSeriesProps {
     examSubCategory?: string;
     testCount?: number;
     thumbnailUrl?: string;
+    batchBadge?: string;
     isDark?: boolean;
 }
 
@@ -37,6 +39,7 @@ const TestSeriesCard = ({
     examSubCategory,
     testCount,
     thumbnailUrl,
+    batchBadge,
     isDark = true
 }: TestSeriesProps) => {
 
@@ -103,26 +106,29 @@ const TestSeriesCard = ({
                     : 'bg-white border-slate-200 hover:border-blue-500/40 shadow-sm'
             }`}
         >
-            {/* Top Image Banner (Uploaded Thumbnail or EXAMINANT Branded Default) */}
-            <div className="w-full aspect-[16/9] h-[210px] sm:h-[220px] overflow-hidden relative z-10 border-b border-[#17254E] bg-[#070D1E] shrink-0 flex items-center justify-center">
+            {/* Top Image Banner (Uploaded Thumbnail or EXAMINANTT Branded Default) */}
+            <div className="w-full aspect-[16/9] overflow-hidden relative z-10 border-b border-[#17254E] bg-[#070D1E] shrink-0 flex items-center justify-center">
+                {batchBadge && (
+                    <span className="absolute top-3 left-3 z-20 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-slate-950 shadow-lg">
+                        {batchBadge}
+                    </span>
+                )}
                 {thumbnailUrl && !imageError ? (
                     <img
                         src={thumbnailUrl}
                         alt={title}
                         onError={() => setImageError(true)}
-                        className="w-full h-full object-cover object-center"
+                        className="w-full h-full object-contain object-center bg-[#070D1E] p-1"
                     />
                 ) : (
                     <div className="w-full h-full bg-gradient-to-br from-[#0B152B] via-[#0E1E3F] to-[#060D1E] flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-blue-600/10 rounded-full blur-2xl pointer-events-none"></div>
-                        <div className="flex items-center gap-2 mb-1 z-10">
-                            <div className="w-8 h-8 rounded-xl bg-blue-600 border border-blue-400/30 flex items-center justify-center text-white font-black text-xs shadow-lg shadow-blue-600/30">
-                                EX
-                            </div>
-                            <span className="text-xl font-black tracking-wider text-white uppercase">EXAMINANT</span>
+                        <div className="flex items-center gap-2.5 mb-2 z-10">
+                            <img src={logo} alt="Examinantt" className="w-9 h-9 rounded-xl object-contain bg-white/10 p-1 border border-white/15 shadow-lg" />
+                            <span className="text-xl font-black tracking-wider text-white uppercase">EXAMINANTT</span>
                         </div>
                         <span className="text-[10px] font-extrabold text-blue-300 bg-blue-600/20 border border-blue-500/30 px-3 py-0.5 rounded-full uppercase tracking-widest z-10">
-                            OFFICIAL TEST SERIES
+                            {examCategory ? `${examCategory} TEST SERIES` : 'OFFICIAL TEST SERIES'}
                         </span>
                     </div>
                 )}

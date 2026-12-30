@@ -106,8 +106,8 @@ export const uploadToCloudinary = async (
         endpointType
     });
 
-    // 1. For PDFs/Videos/Raw files: Primary Direct Local / Server Upload (/upload-file)
-    if (isPDF || isVideo || resourceType === 'raw') {
+    // 1. PDFs/videos in development: the Vite dev server saves them. The live site has no such endpoint.
+    if (import.meta.env.DEV && (isPDF || isVideo || resourceType === 'raw')) {
         try {
             const localResult = await new Promise<string>((resolve, reject) => {
                 const xhr = new XMLHttpRequest();
@@ -133,7 +133,9 @@ export const uploadToCloudinary = async (
                                 resolve(data.url);
                                 return;
                             }
-                        } catch { }
+                        } catch {
+                            // A non-JSON upload response is handled as an upload failure below.
+                        }
                     }
                     reject(new Error(`Local upload response status ${xhr.status}`));
                 };
@@ -199,10 +201,10 @@ export const uploadToCloudinary = async (
 
                 xhr.send(formData);
             });
-        } catch (cloudinaryError: any) {
+        } catch (cloudinaryError: unknown) {
             console.warn(
                 '[Cloudinary Upload Failed]:',
-                cloudinaryError?.message || cloudinaryError,
+                cloudinaryError instanceof Error ? cloudinaryError.message : cloudinaryError,
                 '-> Switching to Firebase Storage fallback...'
             );
         }
@@ -231,7 +233,7 @@ export const uploadToCloudinary = async (
                     }
                 );
             });
-        } catch (firebaseErr: any) {
+        } catch (firebaseErr: unknown) {
             console.warn('[Firebase Storage Fallback Failed]:', firebaseErr);
         }
     }
@@ -244,7 +246,7 @@ export const uploadToCloudinary = async (
         return base64Url;
     }
 
-    throw new Error('Unable to upload PDF file. Please ensure Cloudinary or Firebase Storage is online.');
+    throw new Error('File storage is not set up, so this file was not uploaded. Paste a link to the file instead, or ask the developer to check the Cloudinary settings.');
 };
 
 /**

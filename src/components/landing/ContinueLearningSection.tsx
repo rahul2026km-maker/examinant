@@ -203,7 +203,7 @@ export default function ContinueLearningSection() {
   };
 
   const handleDownloadNotesFile = () => {
-    const noteContent = `EXAMINANT REVISION HANDOUT
+    const noteContent = `EXAMINANTT REVISION HANDOUT
 Course: ${activeLecture.title}
 Topic: ${activeLecture.subtitle}
 Faculty: ${activeLecture.educatorName}
@@ -216,7 +216,7 @@ Key Formulas & Concepts:
 5. Temperature Dependence: R(T) = R0 * (1 + alpha * Delta_T)
 
 Study tip: Practice 10 numerical problems from DPP 04 today.
-Examinant All India Learning Portal: https://examinantt.com
+Examinantt All India Learning Portal: https://examinantt.com
 `;
     const blob = new Blob([noteContent], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);

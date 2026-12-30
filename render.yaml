@@ -1,0 +1,38 @@
+# Render blueprint for the backend: Render Dashboard > New > Blueprint > this repository.
+services:
+  - type: web
+    name: examinant-backend
+    runtime: node
+    region: singapore
+    # A paid plan: Render's free plan sleeps when idle and blocks the ports used to send OTP emails
+    plan: starter
+    # Email OTPs are kept in memory, so there must be exactly one instance
+    numInstances: 1
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: FIREBASE_PROJECT_ID
+        value: examinantt-ae432
+      # Render asks for these values. Never write them in this file.
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: JAAS_APP_ID
+        sync: false
+      - key: JAAS_API_KEY_ID
+        sync: false
+      - key: JAAS_PRIVATE_KEY
+        sync: false

@@ -8,6 +8,7 @@ import { ChevronRight, AlertCircle, Loader2, User, Mail, Lock, MapPin, Star, Che
 import logo from '../assets/logo.png';
 import studentBanner from '../assets/student_banner.png';
 import { INDIA_STATES as STATES } from '../data/indiaStates';
+import { postApi } from '../utils/api';
 
 /**
  * Ask the backend, because Firestore rules do not let visitors search other accounts.
@@ -15,13 +16,7 @@ import { INDIA_STATES as STATES } from '../data/indiaStates';
  */
 const isMobileRegistered = async (mobile: string): Promise<boolean> => {
     try {
-        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-        const response = await fetch(`${baseUrl}/api/check-mobile`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mobile })
-        });
-        return response.ok && (await response.json()).registered === true;
+        return (await postApi<{ registered?: boolean }>('/api/check-mobile', { mobile })).registered === true;
     } catch (error) {
         console.warn('Could not check the mobile number:', error);
         return false;
@@ -65,17 +60,9 @@ const SignupPage = () => {
 
         try {
             // The backend refuses an email that is already registered, then emails the OTP
-            const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-            const response = await fetch(`${baseUrl}/api/request-signup-otp`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: cleanEmail })
+            await postApi('/api/request-signup-otp', { email: cleanEmail }, {
+                errorMessage: 'Failed to send verification OTP.'
             });
-
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.error || 'Failed to send verification OTP.');
-            }
 
             setOtpSent(true);
             setOtpCode('');
@@ -97,17 +84,9 @@ const SignupPage = () => {
         const cleanEmail = email.trim().toLowerCase();
 
         try {
-            const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-            const res = await fetch(`${baseUrl}/api/verify-signup-otp`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: cleanEmail, otp: otpCode.trim() })
+            await postApi('/api/verify-signup-otp', { email: cleanEmail, otp: otpCode.trim() }, {
+                errorMessage: 'Incorrect or expired OTP. Please check your email and try again.'
             });
-
-            const data = await res.json();
-            if (!res.ok) {
-                throw new Error(data.error || 'Incorrect or expired OTP. Please check your email and try again.');
-            }
 
             setEmailVerified(true);
             setOtpSent(false);
@@ -328,7 +307,7 @@ const SignupPage = () => {
                         >
                             <Link to="/" className="inline-flex items-center gap-3 group">
                                 <div className="p-2 bg-white/10 backdrop-blur-md rounded-2xl shadow-xl border border-white/20 group-hover:bg-white/20 transition-all">
-                                    <img src={logo} alt="Examinantt" className="h-8 w-8 rounded-xl object-contain" />
+                                    <img src={logo} alt="Examinantt" className="h-8 w-8 rounded-full object-cover scale-105" />
                                 </div>
                                 <span className="text-3xl font-black text-white tracking-tight drop-shadow-md">
                                     Examinantt

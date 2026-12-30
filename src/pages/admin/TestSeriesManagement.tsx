@@ -48,7 +48,7 @@ const TestSeriesManagement = () => {
         name: string;
         examCategory: 'JEE' | 'NEET' | 'SSC' | string;
         examSubCategory: string;
-        pricing: { type: 'free' | 'paid'; amount: number };
+        pricing: { type: 'free' | 'paid'; amount: number; originalAmount?: number };
         description: string;
         status: 'draft' | 'published' | 'archived';
         thumbnailUrl: string;
@@ -56,7 +56,7 @@ const TestSeriesManagement = () => {
         name: '',
         examCategory: 'JEE',
         examSubCategory: '',
-        pricing: { type: 'free', amount: 0 },
+        pricing: { type: 'free', amount: 0, originalAmount: 0 },
         description: '',
         status: 'draft',
         thumbnailUrl: ''
@@ -177,7 +177,8 @@ const TestSeriesManagement = () => {
             examSubCategory: series.examSubCategory || '',
             pricing: {
                 type: series.pricing.type,
-                amount: series.pricing.amount || 0
+                amount: series.pricing.amount || 0,
+                originalAmount: series.pricing.originalAmount || 0
             },
             description: series.description,
             status: series.status,
@@ -331,7 +332,11 @@ const TestSeriesManagement = () => {
                             title={series.name}
                             description={series.description}
                             features={series?.features || []}
-                            originalPrice={series.pricing?.type === 'paid' ? `${(series.pricing.amount || 0) * 4}` : '0'}
+                            originalPrice={
+                                series.pricing?.type === 'paid'
+                                    ? `${series.pricing.originalAmount && series.pricing.originalAmount > (series.pricing.amount || 0) ? series.pricing.originalAmount : Math.round((series.pricing.amount || 0) * 1.5)}`
+                                    : '0'
+                            }
                             price={series.pricing?.type === 'paid' ? `${series.pricing.amount}` : 'Free'}
                             onExplore={() => navigate(`/test-series/${series.id}`)}
                             examCategory={series.examCategory}
@@ -575,18 +580,45 @@ const TestSeriesManagement = () => {
                                         </label>
                                     </div>
                                     {formData.pricing.type === 'paid' && (
-                                        <div className="mt-3 relative">
-                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">₹</span>
-                                            <input
-                                                type="number"
-                                                value={formData.pricing.amount}
-                                                onChange={(e) => setFormData({
-                                                    ...formData,
-                                                    pricing: { ...formData.pricing, amount: Number(e.target.value) }
-                                                })}
-                                                placeholder="Enter amount"
-                                                className="w-full pl-8 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                                            />
+                                        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div>
+                                                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                                                    Selling Price (₹)
+                                                </label>
+                                                <div className="relative">
+                                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">₹</span>
+                                                    <input
+                                                        type="number"
+                                                        min={0}
+                                                        value={formData.pricing.amount}
+                                                        onChange={(e) => setFormData({
+                                                            ...formData,
+                                                            pricing: { ...formData.pricing, amount: Number(e.target.value) }
+                                                        })}
+                                                        placeholder="e.g. 399"
+                                                        className="w-full pl-8 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                                                    Original MRP (₹, optional)
+                                                </label>
+                                                <div className="relative">
+                                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">₹</span>
+                                                    <input
+                                                        type="number"
+                                                        min={0}
+                                                        value={formData.pricing.originalAmount || ''}
+                                                        onChange={(e) => setFormData({
+                                                            ...formData,
+                                                            pricing: { ...formData.pricing, originalAmount: Number(e.target.value) || 0 }
+                                                        })}
+                                                        placeholder="e.g. 599"
+                                                        className="w-full pl-8 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                                    />
+                                                </div>
+                                            </div>
                                         </div>
                                     )}
                                 </div>

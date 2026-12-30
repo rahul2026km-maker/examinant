@@ -30,9 +30,10 @@ const StudentMarketPage = React.lazy(() => import('./pages/student/StudentMarket
 const StudentAnalyticsPage = React.lazy(() => import('./pages/student/StudentAnalyticsPage'));
 const StudentTestAttemptPage = React.lazy(() => import('./pages/student/StudentTestAttemptPage'));
 const StudentPYQsPage = React.lazy(() => import('./pages/student/StudentPYQsPage'));
-const StudentResourcesPage = React.lazy(() => import('./pages/student/StudentResourcesPage'));
+const StudentResourceCenterPage = React.lazy(() => import('./pages/student/StudentResourceCenterPage'));
 const StudentMyResourcesPage = React.lazy(() => import('./pages/student/StudentMyResourcesPage'));
 const StudentCommunityPage = React.lazy(() => import('./pages/student/StudentCommunityPage'));
+const StudentNoticesPage = React.lazy(() => import('./pages/student/StudentNoticesPage'));
 const PYQsDiscoveryPage = React.lazy(() => import('./pages/PYQsDiscoveryPage'));
 const PYQDetailsPage = React.lazy(() => import('./pages/PYQDetailsPage'));
 const StudentTestResultsPage = React.lazy(() => import('./pages/student/StudentTestResultsPage'));
@@ -40,8 +41,6 @@ const StudentTestResultDetailPage = React.lazy(() => import('./pages/student/Stu
 
 const AdminDashboard = React.lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminTestsPage = React.lazy(() => import('./pages/admin/AdminTestsPage'));
-const AdminPYQsPage = React.lazy(() => import('./pages/admin/AdminPYQsPage'));
-const AdminAddPYQPage = React.lazy(() => import('./pages/admin/AdminAddPYQPage'));
 const AdminResourcesPage = React.lazy(() => import('./pages/admin/AdminResourcesPage'));
 const AdminAddResourcePage = React.lazy(() => import('./pages/admin/AdminAddResourcePage'));
 const AdminStudentsPage = React.lazy(() => import('./pages/admin/AdminStudentsPage'));
@@ -54,6 +53,8 @@ const TestCreationWizard = React.lazy(() => import('./pages/admin/TestCreationWi
 const AdminSubjectsPage = React.lazy(() => import('./pages/admin/AdminSubjectsPage'));
 const AdminExamsPage = React.lazy(() => import('./pages/admin/AdminExamsPage'));
 const AdminInquiriesPage = React.lazy(() => import('./pages/admin/AdminInquiriesPage'));
+const AdminTeamPage = React.lazy(() => import('./pages/admin/AdminTeamPage'));
+const AdminNoticesPage = React.lazy(() => import('./pages/admin/AdminNoticesPage'));
 // ── OMR Feature (New Additions) ──────────────────────────────────────────────
 const OMRTestCreationWizard = React.lazy(() => import('./pages/admin/OMRTestCreationWizard'));
 const StudentTestModeSelect = React.lazy(() => import('./pages/student/StudentTestModeSelect'));
@@ -164,9 +165,10 @@ function App() {
                   <Route path="/dashboard/tests" element={<StudentTestsPage />} />
                   <Route path="/dashboard/market" element={<StudentMarketPage />} />
                   <Route path="/dashboard/pyqs" element={<StudentPYQsPage />} />
-                  <Route path="/dashboard/resources" element={<StudentResourcesPage />} />
+                  <Route path="/dashboard/resources" element={<StudentResourceCenterPage />} />
                   <Route path="/dashboard/my-resources" element={<StudentMyResourcesPage />} />
                   <Route path="/dashboard/community" element={<StudentCommunityPage />} />
+                  <Route path="/dashboard/notices" element={<StudentNoticesPage />} />
                   <Route path="/dashboard/analytics" element={<StudentAnalyticsPage />} />
                   <Route path="/dashboard/results" element={<StudentTestResultsPage />} />
                   <Route path="/dashboard/results/:attemptId" element={<StudentTestResultDetailPage />} />
@@ -206,8 +208,8 @@ function App() {
                   <Route path="/admin-dashboard/chapters" element={<AdminChaptersPage />} />
                   <Route path="/admin-dashboard/subjects" element={<AdminSubjectsPage />} />
                   <Route path="/admin-dashboard/exams" element={<AdminExamsPage />} />
-                  <Route path="/admin-dashboard/pyqs" element={<AdminPYQsPage />} />
-                  <Route path="/admin-dashboard/pyqs/new" element={<AdminAddPYQPage />} />
+                  <Route path="/admin-dashboard/pyqs" element={<Navigate to="/admin-dashboard/resource-packages" replace />} />
+                  <Route path="/admin-dashboard/pyqs/new" element={<Navigate to="/admin-dashboard/resource-packages" replace />} />
                   <Route path="/admin-dashboard/resources" element={<AdminResourcesPage />} />
                   <Route path="/admin-dashboard/resources/new" element={<AdminAddResourcePage />} />
                   <Route path="/admin-dashboard/resource-packages" element={<AdminResourcePackagesPage />} />
@@ -216,6 +218,8 @@ function App() {
                   <Route path="/admin-dashboard/payments" element={<AdminPaymentsPage />} />
                   <Route path="/admin-dashboard/settings" element={<AdminSettingsPage />} />
                   <Route path="/admin-dashboard/inquiries" element={<AdminInquiriesPage />} />
+                  <Route path="/admin-dashboard/team" element={<AdminTeamPage />} />
+                  <Route path="/admin-dashboard/notices" element={<AdminNoticesPage />} />
                   {/* OMR Test Creation Route (New) */}
                   <Route path="/admin-dashboard/create-omr-test" element={<OMRTestCreationWizard />} />
                 </Route>

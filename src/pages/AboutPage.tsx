@@ -9,7 +9,7 @@ const AboutPage = () => {
             <div className="bg-[#070D1E] py-16 text-slate-100 min-h-screen">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-16">
-                        <img src={logo} alt="Examinantt Logo" className="w-20 h-20 mx-auto rounded-2xl mb-6 shadow-2xl border border-[#17254E]" />
+                        <img src={logo} alt="Examinantt Logo" className="w-20 h-20 mx-auto rounded-full mb-6 shadow-2xl border border-orange-400/30 object-cover scale-105" />
                         <h1 className="text-4xl font-extrabold text-white mb-6">About Examinantt</h1>
                         <p className="text-xl text-slate-300 leading-relaxed">
                             We are on a mission to democratize quality education and exam preparation through technology.

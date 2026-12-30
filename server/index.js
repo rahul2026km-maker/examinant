@@ -8,6 +8,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createLiveRouter } from './liveRoutes.js';
 import { createOtpStore } from './otpStore.js';
+import { createPaymentRouter } from './paymentRoutes.js';
+import { createCommunityRouter } from './communityRoutes.js';
+import { createTestCenterRouter } from './testCenterRoutes.js';
+import { createResourcePackageRouter } from './resourcePackageRoutes.js';
+import { createBatchRouter } from './batchRoutes.js';
+import { createProgressRouter } from './progressRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,7 +26,14 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 let firebaseInitialized = false;
 try {
   const serviceAccountPath = path.join(__dirname, 'service-account.json');
-  if (fs.existsSync(serviceAccountPath)) {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    // Hosting services keep the key in an environment variable instead of a file
+    admin.initializeApp({
+      credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))
+    });
+    firebaseInitialized = true;
+    console.log("Firebase Admin initialized with FIREBASE_SERVICE_ACCOUNT.");
+  } else if (fs.existsSync(serviceAccountPath)) {
     const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount)
@@ -54,7 +67,8 @@ const cleanEmailOf = (email) =>
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+// Razorpay signs the exact bytes it sends, so keep them for the webhook check
+app.use(express.json({ limit: '15mb', verify: (req, res, buffer) => { req.rawBody = buffer; } }));
 
 // Helper to configure Nodemailer transporter dynamically
 const getTransporter = (useFallbackPort = false) => {
@@ -461,6 +475,45 @@ app.use('/api', createLiveRouter({
     keyId: process.env.JAAS_API_KEY_ID,
     privateKey: getJaasPrivateKey()
   })
+}));
+
+// ---------------------------------------------------------------------------
+// 7. RAZORPAY PAYMENTS, see paymentRoutes.js
+// ---------------------------------------------------------------------------
+app.use('/api', createPaymentRouter({
+  db,
+  verifyIdToken: (idToken) => admin.auth().verifyIdToken(idToken),
+  timestamp: () => admin.firestore.FieldValue.serverTimestamp(),
+  getConfig: () => ({
+    keyId: process.env.RAZORPAY_KEY_ID,
+    keySecret: process.env.RAZORPAY_KEY_SECRET,
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET
+  })
+}));
+
+app.use('/api', createCommunityRouter({
+  db,
+  verifyIdToken: (idToken) => admin.auth().verifyIdToken(idToken)
+}));
+
+app.use('/api', createTestCenterRouter({
+  db,
+  verifyIdToken: (idToken) => admin.auth().verifyIdToken(idToken)
+}));
+
+app.use('/api', createResourcePackageRouter({
+  db,
+  verifyIdToken: (idToken) => admin.auth().verifyIdToken(idToken)
+}));
+
+app.use('/api', createBatchRouter({
+  db,
+  verifyIdToken: (idToken) => admin.auth().verifyIdToken(idToken)
+}));
+
+app.use('/api', createProgressRouter({
+  db,
+  verifyIdToken: (idToken) => admin.auth().verifyIdToken(idToken)
 }));
 
 const PORT = process.env.PORT || 3001;

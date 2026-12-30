@@ -222,8 +222,8 @@ export default function VirtualClassroomPage() {
                     This live session is either not scheduled or has been removed. Check back later or view upcoming batches.
                 </p>
                 <button
-                    onClick={() => navigate(-1)}
-                    className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition-all"
+                    onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/dashboard'))}
+                    className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition-all cursor-pointer"
                 >
                     <ChevronLeft size={18} />
                     <span>Back to Dashboard</span>

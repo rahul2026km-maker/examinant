@@ -2,15 +2,17 @@ import { useState, useEffect } from 'react';
 import PageLayout from '../components/landing/PageLayout';
 import TestSeriesCard from '../components/landing/TestSeriesCard';
 import { getAllTestSeries, sortTestSeriesWithDemoFirst } from '../services/testSeriesService';
+import { examService, EXAM_SUBCATEGORIES } from '../services/examService';
 import { Loader2, Clock } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { TestSeries } from '../types/test.types';
 
 const TestSeriesPage = () => {
     const [series, setSeries] = useState<TestSeries[]>([]);
+    const [testCategories, setTestCategories] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
     const categoryParam = searchParams.get('category');
     const subcategoryParam = searchParams.get('subcategory');
 
@@ -26,7 +28,37 @@ const TestSeriesPage = () => {
             }
         };
         fetchSeries();
+
+        const unsubscribeExams = examService.subscribe((records) => {
+            const subcategories = Object.values(EXAM_SUBCATEGORIES)
+                .flat()
+                .map(sub => sub.toLowerCase());
+            const filtered = records
+                .map(r => r.name)
+                .filter(name => !subcategories.includes(name.toLowerCase()));
+            setTestCategories(filtered);
+        });
+
+        return () => unsubscribeExams();
     }, []);
+
+    const activeSubcategories = categoryParam ? EXAM_SUBCATEGORIES[categoryParam] : undefined;
+
+    const handleSelectCategory = (cat: string | null) => {
+        if (!cat) {
+            setSearchParams({});
+        } else {
+            setSearchParams({ category: cat });
+        }
+    };
+
+    const handleSelectSubcategory = (cat: string, sub: string | null) => {
+        if (!sub) {
+            setSearchParams({ category: cat });
+        } else {
+            setSearchParams({ category: cat, subcategory: sub });
+        }
+    };
 
     const filteredSeries = sortTestSeriesWithDemoFirst(series.filter(item => {
         // Legacy fallback matching:
@@ -48,15 +80,85 @@ const TestSeriesPage = () => {
 
     return (
         <PageLayout>
-            <div className="bg-[#070D1E] text-white py-12 min-h-screen">
+            <div className="bg-[#070D1E] text-white pt-4 sm:pt-6 pb-12 min-h-screen">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="text-center mb-16">
-                        <h1 className="text-4xl font-extrabold text-white mb-4">
+                    <div className="text-center mb-5 sm:mb-6">
+                        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white mb-2 tracking-tight">
                             {categoryParam ? `${categoryParam} Test Series` : 'All Test Series'}
                         </h1>
-                        <p className="text-lg text-slate-400 max-w-2xl mx-auto">
+                        <p className="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto">
                             Comprehensive test series designed by experts to help you ace your exams.
                         </p>
+                    </div>
+
+                    {/* Exam Category Filter Row */}
+                    <div className="mb-6 sm:mb-8 rounded-2xl bg-[#0B152B] border border-sky-400/25 px-3 py-2.5 sm:px-4 sm:py-3 shadow-lg">
+                        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                            <button
+                                type="button"
+                                onClick={() => handleSelectCategory(null)}
+                                className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                                    !categoryParam
+                                        ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+                                        : 'bg-white/5 border border-white/10 text-slate-200 hover:text-white hover:bg-white/10 hover:border-sky-400/40'
+                                }`}
+                            >
+                                All Tests
+                            </button>
+                            {testCategories.map((cat) => {
+                                const isSelected = categoryParam?.toLowerCase() === cat.toLowerCase();
+                                return (
+                                    <button
+                                        key={cat}
+                                        type="button"
+                                        onClick={() => handleSelectCategory(cat)}
+                                        className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold capitalize border transition-all cursor-pointer whitespace-nowrap ${
+                                            isSelected
+                                                ? 'bg-gradient-to-b from-[#ff9b28] to-[#e46200] border-orange-300/50 text-white shadow-md shadow-orange-500/30'
+                                                : 'bg-white/5 border-white/10 text-slate-200 hover:text-white hover:bg-white/10 hover:border-sky-400/40'
+                                        }`}
+                                    >
+                                        {cat}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {activeSubcategories && activeSubcategories.length > 0 && categoryParam && (
+                            <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-center gap-2">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300 mr-1">
+                                    {categoryParam}:
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => handleSelectSubcategory(categoryParam, null)}
+                                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
+                                        !subcategoryParam
+                                            ? 'bg-sky-500/30 border-sky-400/60 text-white'
+                                            : 'bg-sky-500/10 border-sky-400/25 text-sky-200 hover:bg-sky-500/20 hover:text-white'
+                                    }`}
+                                >
+                                    All
+                                </button>
+                                {activeSubcategories.map((sub) => {
+                                    const isSubSelected = subcategoryParam?.toLowerCase() === sub.toLowerCase();
+                                    return (
+                                        <button
+                                            key={sub}
+                                            type="button"
+                                            onClick={() => handleSelectSubcategory(categoryParam, sub)}
+                                            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
+                                                isSubSelected
+                                                    ? 'bg-sky-500/30 border-sky-400/60 text-white'
+                                                    : 'bg-sky-500/10 border-sky-400/25 text-sky-200 hover:bg-sky-500/20 hover:text-white'
+                                            }`}
+                                        >
+                                            {sub}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
                     </div>
 
                     {isLoading ? (

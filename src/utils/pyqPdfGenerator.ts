@@ -173,7 +173,7 @@ export const generatePYQDocument = (item: PYQDocumentData): jsPDF => {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(36);
         doc.setTextColor(230, 235, 245);
-        doc.text("EXAMINANT OFFICIAL", pageWidth / 2, pageHeight / 2 - 20, { align: 'center', angle: 45 });
+        doc.text("EXAMINANTT OFFICIAL", pageWidth / 2, pageHeight / 2 - 20, { align: 'center', angle: 45 });
         doc.text("AUTHENTIC QUESTION PAPER", pageWidth / 2, pageHeight / 2 + 25, { align: 'center', angle: 45 });
         doc.restoreGraphicsState();
     };
@@ -190,7 +190,7 @@ export const generatePYQDocument = (item: PYQDocumentData): jsPDF => {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(16);
         doc.setTextColor(255, 255, 255);
-        doc.text("EXAMINANT ACADEMY", margin, 12);
+        doc.text("EXAMINANTT ACADEMY", margin, 12);
 
         // Subtitle badge
         doc.setFontSize(8);
@@ -217,7 +217,7 @@ export const generatePYQDocument = (item: PYQDocumentData): jsPDF => {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(7.5);
         doc.setTextColor(120, 130, 150);
-        doc.text("Examinant Learning Platform • Authentic PYQ Papers • For Student Practice Only", margin, pageHeight - 7);
+        doc.text("Examinantt Learning Platform • Authentic PYQ Papers • For Student Practice Only", margin, pageHeight - 7);
         doc.text(`Page ${pageNumber} of ${totalPages}`, pageWidth - margin, pageHeight - 7, { align: 'right' });
     };
 
@@ -395,7 +395,7 @@ export const generatePYQDocument = (item: PYQDocumentData): jsPDF => {
 
 // Clean file name helper
 export const getSafeFileName = (title: string): string => {
-    return (title || 'Examinant_PYQ_Paper')
+    return (title || 'Examinantt_PYQ_Paper')
         .replace(/[^a-zA-Z0-9_\-\s]/g, '')
         .trim()
         .replace(/\s+/g, '_');

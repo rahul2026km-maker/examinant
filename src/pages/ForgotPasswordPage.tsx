@@ -6,6 +6,7 @@ import { auth } from '../firebase';
 import { ChevronRight, ChevronLeft, AlertCircle, Loader2, Mail, CheckCircle2, Sparkles, Globe, Star, CheckCircle, User, Lock, Eye, EyeOff } from 'lucide-react';
 import logo from '../assets/logo.png';
 import recoveryHero from '../assets/recovery_hero.png';
+import { postApi } from '../utils/api';
 
 const ForgotPasswordPage = () => {
     const navigate = useNavigate();
@@ -34,17 +35,9 @@ const ForgotPasswordPage = () => {
             setError('');
             setLoading(true);
 
-            const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-            const response = await fetch(`${apiBase}/api/request-password-reset`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: cleanEmail })
+            const data = await postApi<{ message?: string }>('/api/request-password-reset', { email: cleanEmail }, {
+                errorMessage: 'Failed to send password reset OTP.'
             });
-
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.error || 'Failed to send password reset OTP.');
-            }
 
             setMessage(data.message || `A 6-digit OTP code has been sent to ${cleanEmail}. Please check your inbox or spam folder.`);
             setStep('otp');
@@ -68,17 +61,9 @@ const ForgotPasswordPage = () => {
             setError('');
             setLoading(true);
 
-            const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-            const response = await fetch(`${apiBase}/api/verify-password-reset-otp`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: email.trim().toLowerCase(), otp: otp.trim() })
+            await postApi('/api/verify-password-reset-otp', { email: email.trim().toLowerCase(), otp: otp.trim() }, {
+                errorMessage: 'Invalid or expired OTP. Please check your email.'
             });
-
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.error || 'Invalid or expired OTP. Please check your email.');
-            }
 
             setMessage('OTP verified! Please enter your new password below.');
             setStep('password');
@@ -112,21 +97,13 @@ const ForgotPasswordPage = () => {
             setError('');
             setLoading(true);
 
-            const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-            const response = await fetch(`${apiBase}/api/verify-and-reset-password`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    email: email.trim().toLowerCase(),
-                    otp: otp.trim(),
-                    newPassword
-                })
+            const data = await postApi<{ message?: string }>('/api/verify-and-reset-password', {
+                email: email.trim().toLowerCase(),
+                otp: otp.trim(),
+                newPassword
+            }, {
+                errorMessage: 'Failed to reset password.'
             });
-
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.error || 'Failed to reset password.');
-            }
 
             setMessage(data.message || 'Password reset successfully! Redirecting to login...');
             setOtp('');
@@ -179,7 +156,7 @@ const ForgotPasswordPage = () => {
                         >
                             <Link to="/" className="inline-flex items-center gap-3 group">
                                 <div className="p-2 bg-white/10 backdrop-blur-md rounded-2xl shadow-xl border border-white/20 group-hover:bg-white/20 transition-all">
-                                    <img src={logo} alt="Examinantt" className="h-8 w-8 rounded-xl object-contain" />
+                                    <img src={logo} alt="Examinantt" className="h-8 w-8 rounded-full object-cover scale-105" />
                                 </div>
                                 <span className="text-3xl font-black text-white tracking-tight drop-shadow-md">
                                     Examinantt
