@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { FileText, Download, Lock, Loader2, Search, PenTool, PlayCircle, Eye } from 'lucide-react';
 import { db } from '../../firebase';
 import { collection, query, onSnapshot } from 'firebase/firestore';
@@ -29,72 +30,27 @@ const StudentPYQsPage = () => {
     const [buyingId, setBuyingId] = useState<string | null>(null);
 
     useEffect(() => {
-        let pyqColItems: PYQ[] = [];
-        let resourcePyqItems: PYQ[] = [];
-
-        const mergeAndSet = () => {
-            const seen = new Set<string>();
-            const merged: PYQ[] = [];
-            for (const item of [...pyqColItems, ...resourcePyqItems]) {
-                if (!seen.has(item.id)) {
-                    seen.add(item.id);
-                    merged.push(item);
-                }
-            }
-            setPyqs(merged);
-            setIsLoading(false);
-        };
-
-        // 1. Subscribe to `pyqs` collection
-        const unsubscribePyqs = onSnapshot(query(collection(db, 'pyqs')), (snapshot) => {
-            pyqColItems = snapshot.docs
+        // Fetch PYQs for all users (logged in or guests)
+        const q = query(collection(db, 'pyqs'));
+        const unsubscribePyqs = onSnapshot(q, (snapshot) => {
+            const fetched = snapshot.docs
                 .map(doc => {
                     const data = doc.data();
                     return {
                         id: doc.id,
                         ...data,
                         title: data.title || data.name || data.testName || 'Untitled PYQ',
-                        category: data.category || data.exam || data.examCategory || 'General',
-                        year: data.year ? String(data.year) : 'N/A',
-                        type: data.type === 'test' || Boolean(data.testId) ? 'test' : 'pdf',
-                        price: Number(data.price) || 0,
+                        category: data.category || data.exam || 'General',
+                        year: data.year || 'N/A',
+                        price: data.price ?? 0
                     };
                 })
-                .filter((pyq: any) => {
-                    const st = String(pyq.status || '').toLowerCase();
-                    return st !== 'rejected' && st !== 'draft' && st !== 'archived';
-                }) as PYQ[];
-            mergeAndSet();
+                .filter((pyq: any) => pyq.isApproved === true || pyq.status === 'approved') as PYQ[];
+            setPyqs(fetched);
+            setIsLoading(false);
         }, (error) => {
             console.error("PYQ subscription error:", error);
             setIsLoading(false);
-        });
-
-        // 2. Also include PYQ entries uploaded under `resources`
-        const unsubscribeResources = onSnapshot(query(collection(db, 'resources')), (snapshot) => {
-            resourcePyqItems = snapshot.docs
-                .map(doc => {
-                    const data = doc.data() as Record<string, any>;
-                    const hay = `${data.category || ''} ${data.type || ''} ${data.title || ''}`.toLowerCase();
-                    const isPyq = hay.includes('pyq') || hay.includes('previous year');
-                    if (!isPyq) return null;
-                    const st = String(data.status || '').toLowerCase();
-                    if (st === 'rejected' || st === 'draft' || st === 'archived') return null;
-                    return {
-                        id: doc.id,
-                        title: data.title || 'PYQ Paper',
-                        category: data.examCategory || data.category || 'General',
-                        year: data.year ? String(data.year) : 'N/A',
-                        type: (data.type === 'test' || Boolean(data.testId) ? 'test' : 'pdf') as 'pdf' | 'test',
-                        fileUrl: data.url || data.fileUrl || '',
-                        testId: data.testId || '',
-                        price: data.isFree === false ? (Number(data.price) || 0) : 0,
-                    };
-                })
-                .filter(Boolean) as PYQ[];
-            mergeAndSet();
-        }, () => {
-            // Keep pyqs collection items even if resources query fails
         });
 
         let unsubscribePurchases: (() => void) | undefined;
@@ -109,7 +65,6 @@ const StudentPYQsPage = () => {
         return () => {
             if (unsubscribePurchases) unsubscribePurchases();
             unsubscribePyqs();
-            unsubscribeResources();
         };
     }, [currentUser]);
 
@@ -140,8 +95,23 @@ const StudentPYQsPage = () => {
         return titleMatch || categoryMatch || yearMatch;
     });
 
+    const containerVariants = {
+        hidden: { opacity: 0 },
+        visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
+    };
+
+    const itemVariants = {
+        hidden: { y: 20, opacity: 0 },
+        visible: { y: 0, opacity: 1 }
+    };
+
     return (
-        <div className="max-w-7xl mx-auto space-y-8">
+        <motion.div
+            className="max-w-7xl mx-auto space-y-8"
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+        >
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-[#17274B]">
                 <div>
                     <h1 className="text-3xl font-black text-white tracking-tight">Previous Year Questions</h1>
@@ -172,8 +142,9 @@ const StudentPYQsPage = () => {
                         const isTest = pyq.type === 'test';
 
                         return (
-                            <div
+                            <motion.div
                                 key={pyq.id}
+                                variants={itemVariants}
                                 className="bg-[#0B152B] rounded-[28px] border border-[#17274B] p-6 hover:border-[#38BDF8]/40 hover:shadow-xl hover:shadow-blue-500/5 transition-all flex flex-col justify-between"
                             >
                                 <div>
@@ -249,12 +220,12 @@ const StudentPYQsPage = () => {
                                         </button>
                                     )}
                                 </div>
-                            </div>
+                            </motion.div>
                         );
                     })}
                 </div>
             )}
-        </div>
+        </motion.div>
     );
 };
 export default StudentPYQsPage;

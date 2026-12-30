@@ -100,21 +100,5 @@ export const resourcePackageService = {
         });
     },
 
-    addPyq: async (pkg: ResourcePackage, pyqId: string): Promise<void> => {
-        const nextIds = Array.from(new Set([...(pkg.pyqIds || []), pyqId]));
-        await updateDoc(doc(packagesCollection, pkg.id), {
-            pyqIds: nextIds,
-            updatedAt: serverTimestamp()
-        });
-    },
-
-    removePyq: async (pkg: ResourcePackage, pyqId: string): Promise<void> => {
-        const nextIds = (pkg.pyqIds || []).filter(id => id !== pyqId);
-        await updateDoc(doc(packagesCollection, pkg.id), {
-            pyqIds: nextIds,
-            updatedAt: serverTimestamp()
-        });
-    },
-
     accessFields
 };

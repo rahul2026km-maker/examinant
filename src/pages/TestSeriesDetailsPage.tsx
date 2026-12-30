@@ -1,4 +1,4 @@
-import { useState, useEffect, useDeferredValue } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
     Clock,
@@ -19,7 +19,7 @@ import {
     Search,
     Check
 } from 'lucide-react';
-import { payForItem } from '../services/paymentService';
+import { loadRazorpay } from '../utils/razorpay';
 import { useAuth } from '../contexts/AuthContext';
 import { getTestSeries, getTestsBySeriesId } from '../services/testSeriesService';
 import { studentService } from '../services/studentService';
@@ -76,7 +76,6 @@ const TestSeriesDetailsPage = () => {
 
     const [activeTab, setActiveTab] = useState<'all' | 'mock' | 'subject' | 'unit' | 'chapter'>('all');
     const [searchQuery, setSearchQuery] = useState('');
-    const deferredSearchQuery = useDeferredValue(searchQuery);
 
     const [couponCode, setCouponCode] = useState('');
     const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
@@ -118,7 +117,7 @@ const TestSeriesDetailsPage = () => {
 
     const filteredAndSearchedTests = tests.filter(test => {
         // Search Filter
-        if (deferredSearchQuery && !test.name.toLowerCase().includes(deferredSearchQuery.toLowerCase())) {
+        if (searchQuery && !test.name.toLowerCase().includes(searchQuery.toLowerCase())) {
             return false;
         }
 
@@ -170,13 +169,7 @@ const TestSeriesDetailsPage = () => {
                     const purchasesRef = collection(db, 'users', currentUser.uid, 'purchases');
                     const q = query(purchasesRef, where('seriesId', '==', id));
                     const snapshot = await getDocs(q);
-                    const activePurchase = snapshot.docs.some(doc => {
-                        const purchase = doc.data();
-                        const inactive = ['refunded', 'cancelled', 'canceled', 'failed', 'pending', 'expired', 'inactive'];
-                        return !inactive.includes(String(purchase.status || '').toLowerCase())
-                            && !inactive.includes(String(purchase.paymentStatus || '').toLowerCase());
-                    });
-                    if (activePurchase) {
+                    if (!snapshot.empty) {
                         setIsOwned(true);
                     }
                 }
@@ -247,23 +240,62 @@ const TestSeriesDetailsPage = () => {
         setIsEnrolling(true);
         try {
             if (series?.pricing?.type === 'paid') {
-                const paid = await payForItem({
-                    itemType: 'testSeries',
-                    itemId: series.id,
-                    coupon: appliedCoupon,
-                    description: `Purchase ${series.name}`,
-                    prefill: {
-                        name: profileData?.fullName || currentUser.displayName,
-                        email: profileData?.email || currentUser.email,
-                        contact: profileData?.mobile
-                    }
-                });
-                setIsEnrolling(false);
-                if (paid) {
-                    setIsOwned(true);
-                    alert('Payment Successful!');
-                    navigate('/dashboard/tests');
+                const res = await loadRazorpay();
+
+                if (!res) {
+                    alert('Razorpay SDK failed to load. Are you online?');
+                    setIsEnrolling(false);
+                    return;
                 }
+
+                const finalPrice = Math.max(0, (series?.pricing?.amount || 0) - couponDiscount);
+
+                const options = {
+                    key: 'rzp_live_TAGGnZwDvZubIP', // Enter the Key ID generated from the Dashboard
+                    amount: finalPrice * 100, // Amount is in currency subunits. Default currency is INR. Hence, 50000 refers to 50000 paise
+                    currency: 'INR',
+                    name: 'Examinant',
+                    description: `Purchase ${series.name}`,
+                    image: 'https://examinantt.web.app/logo192.png', // Optional logic for logo
+                    handler: async function (response: any) {
+                        try {
+                            // In a real app, verify signature on backend: response.razorpay_payment_id, response.razorpay_order_id, response.razorpay_signature
+                            await studentService.enrollInTestSeries(currentUser.uid, series, {
+                                paymentId: response.razorpay_payment_id,
+                                paymentStatus: 'completed'
+                            }, {
+                                displayName: currentUser.displayName,
+                                email: currentUser.email,
+                                phoneNumber: currentUser.phoneNumber,
+                                fullName: profileData?.fullName,
+                                mobile: profileData?.mobile
+                            });
+                            setIsOwned(true);
+                            alert('Payment Successful!');
+                            navigate('/dashboard/tests');
+                        } catch (err) {
+                            console.error("Enrollment error after payment:", err);
+                            alert("Payment successful but enrollment failed. Please contact support.");
+                        }
+                    },
+                    prefill: {
+                        name: profileData?.fullName || currentUser.displayName || 'Student',
+                        email: profileData?.email || currentUser.email || 'student@example.com',
+                        contact: profileData?.mobile || '' // valid phone number could be added if available
+                    },
+                    notes: {
+                        address: 'Examinant Corporate Office'
+                    },
+                    theme: {
+                        color: '#3399cc'
+                    }
+                };
+
+
+                const paymentObject = new (window as any).Razorpay(options);
+                paymentObject.open();
+                setIsEnrolling(false); // Reset loading since modal is open
+                return; // Stop here, handler takes over
             } else {
                 // Free Series
                 await studentService.enrollInTestSeries(currentUser.uid, series, {
@@ -282,7 +314,7 @@ const TestSeriesDetailsPage = () => {
             }
         } catch (error) {
             console.error("Enrollment failed:", error);
-            alert(error instanceof Error ? error.message : 'Failed to enroll. Please try again.');
+            alert("Failed to enroll. Please try again.");
             setIsEnrolling(false);
         }
     };
@@ -317,29 +349,11 @@ const TestSeriesDetailsPage = () => {
     const totalQuestions = tests.reduce((acc, t) => acc + (t.questionConfig?.totalQuestions || t.questionIds?.length || 0), 0);
 
     return (
-        <div className="min-h-screen flex flex-col bg-[#070D1E] text-slate-100 font-sans overflow-x-clip">
+        <div className="min-h-screen flex flex-col bg-[#070D1E] text-slate-100 font-sans overflow-x-hidden">
             <Navbar />
 
-            {includedInBatches.length > 0 && (
-                <aside className="mx-auto mt-24 w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                            <span className="inline-block rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-950">
-                                100% Free with Batch
-                            </span>
-                            <p className="text-sm font-semibold text-emerald-100">
-                                {isOwned
-                                    ? <>Unlocked free with <strong>{includedInBatches[0].title}</strong>.</>
-                                    : <>This test series is already included free with <strong>{includedInBatches[0].title}</strong>. Buying this test series does not include or unlock the batch.</>}
-                            </p>
-                        </div>
-                        <button onClick={() => navigate(`/batches/${includedInBatches[0].slug || includedInBatches[0].id}`)} className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-black text-slate-950 hover:bg-emerald-400 cursor-pointer">View batch</button>
-                    </div>
-                </aside>
-            )}
-
             {/* Premium Dark Hero Section */}
-            <div className={`relative overflow-hidden bg-gradient-to-br from-[#070D1E] via-[#0E1B35] to-[#080D1A] ${includedInBatches.length > 0 ? 'pt-10' : 'pt-32'} pb-20 px-4 sm:px-6 lg:px-8 border-b border-slate-800`}>
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#070D1E] via-[#0E1B35] to-[#080D1A] pt-32 pb-20 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_120%,rgba(59,130,246,0.15),transparent_45%)] pointer-events-none"></div>
                 <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
 

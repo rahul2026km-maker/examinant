@@ -40,7 +40,7 @@ export const LiveClassChatPanel: React.FC<LiveClassChatPanelProps> = ({
         id: 'welcome-1',
         classId,
         userId: 'system',
-        userName: 'Examinantt Moderator',
+        userName: 'Examinant Moderator',
         isFaculty: true,
         message: 'Welcome to the live session! You can ask your doubts and discuss problems here in real-time.',
         time: 'Class start'

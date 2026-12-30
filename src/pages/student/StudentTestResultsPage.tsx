@@ -215,7 +215,7 @@ const StudentTestResultsPage = () => {
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[720px]">
+                        <table className="w-full">
                             <thead className="bg-[#070D1E] text-slate-400 text-[10px] font-black uppercase tracking-wider border-b border-[#17274B]">
                                 <tr>
                                     <th className="px-6 py-4 text-left">Test Name</th>

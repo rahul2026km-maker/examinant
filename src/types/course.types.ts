@@ -51,34 +51,6 @@ export interface CourseModule {
     updatedAt?: Timestamp | any;
 }
 
-export const WEEK_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
-
-/** One weekly class in a batch's timetable. Times are HH:MM in 24-hour format. */
-export interface TimetableEntry {
-    day: typeof WEEK_DAYS[number];
-    startTime: string;
-    endTime: string;
-    subject: string;
-    teacher?: string;
-}
-
-export interface CourseTeacher {
-    name: string;
-    title?: string;
-    avatarUrl?: string;
-    bio?: string;
-}
-
-export interface CourseDemoClass {
-    id: string;
-    title: string;
-    subject: string;
-    teacherName?: string;
-    videoUrl: string;
-    thumbnailUrl?: string;
-    durationMinutes?: number;
-}
-
 export interface Course {
     id: string;
     title: string;
@@ -96,10 +68,13 @@ export interface Course {
     thumbnailUrl: string;
     bannerUrl?: string;
     introVideoUrl?: string;
-    demoClasses?: CourseDemoClass[];
     
-    instructor: CourseTeacher;
-    teachers?: CourseTeacher[];
+    instructor: {
+        name: string;
+        title: string;
+        avatarUrl?: string;
+        bio?: string;
+    };
     
     accessType: CourseAccessType;
     
@@ -114,9 +89,6 @@ export interface Course {
     
     /** Subject names, in display order */
     subjects?: string[];
-    timetable?: TimetableEntry[];
-    /** YYYY-MM-DD */
-    examDate?: string;
     includedTestSeriesIds?: string[];
     includedResourcePackageIds?: string[];
     

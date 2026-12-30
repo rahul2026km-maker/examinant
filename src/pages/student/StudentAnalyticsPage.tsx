@@ -1428,8 +1428,7 @@ const StudentAnalyticsPage = () => {
                             {/* Overall Comparison */}
                             <div className="bg-[#0B152B] p-6 border border-[#17274B] rounded-3xl shadow-xl space-y-4 flex flex-col justify-between">
                                 <h3 className="text-sm font-black text-white">Overall Comparison</h3>
-                                <div className="overflow-x-auto -mx-2 px-2">
-                                <div className="space-y-3 text-[10px] font-semibold text-slate-400 min-w-[340px]">
+                                <div className="space-y-3 text-[9px] font-semibold text-slate-400">
                                     <div className="grid grid-cols-5 border-b border-[#17274B] pb-1.5 font-bold text-slate-300">
                                         <span className="col-span-2">Metric</span>
                                         <span>You</span>
@@ -1450,7 +1449,6 @@ const StudentAnalyticsPage = () => {
                                             <span>{item.sec}</span>
                                         </div>
                                     ))}
-                                </div>
                                 </div>
                                 <button 
                                     onClick={() => navigate('/dashboard/market')}

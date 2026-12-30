@@ -11,8 +11,6 @@ export interface LiveClass {
     examCategory: string;
     batchId?: string;
     batchName?: string;
-    moduleId?: string;
-    moduleName?: string;
     scheduledStartTime: string; // ISO 8601 string or format
     durationMinutes: number;
     streamUrl: string; // YouTube Live URL / embed / custom URL / Jitsi room link
@@ -38,8 +36,6 @@ export interface LiveClassFormData {
     examCategory: string;
     batchId?: string;
     batchName?: string;
-    moduleId?: string;
-    moduleName?: string;
     scheduledStartTime: string;
     durationMinutes: number;
     streamUrl: string;

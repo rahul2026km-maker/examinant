@@ -313,7 +313,7 @@ export const ContinueLearningSection: React.FC<ContinueLearningSectionProps> = (
                                                                 {batch.title}
                                                             </h4>
                                                             <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">
-                                                                {batch.instructor?.name ? `By ${batch.instructor.name}` : 'Examinantt Faculty'} • {batch.totalLessons || 0} Lectures
+                                                                {batch.instructor?.name ? `By ${batch.instructor.name}` : 'Examinant Faculty'} • {batch.totalLessons || 0} Lectures
                                                             </p>
                                                         </div>
                                                     </div>

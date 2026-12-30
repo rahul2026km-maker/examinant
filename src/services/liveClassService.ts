@@ -12,8 +12,7 @@ import {
     orderBy, 
     serverTimestamp 
 } from 'firebase/firestore';
-import { db } from '../firebase';
-import { postApi } from '../utils/api';
+import { auth, db } from '../firebase';
 import type { LiveClass, LiveClassFormData, JitsiTokenResponse, LiveClassChatMessage } from '../types/liveClass.types';
 
 const COLLECTION_NAME = 'live_classes';
@@ -177,11 +176,10 @@ export const liveClassService = {
     async createLiveClass(data: LiveClassFormData): Promise<string> {
         const colRef = collection(db, COLLECTION_NAME);
         const docRef = doc(colRef);
-        const generatedRoom = data.roomName || `examinantt_${data.title.toLowerCase().replace(/[^a-z0-9]/g, '_').substring(0, 30)}_${Date.now().toString(36)}`;
-        const cleanData = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
+        const generatedRoom = data.roomName || `examinant_${data.title.toLowerCase().replace(/[^a-z0-9]/g, '_').substring(0, 30)}_${Date.now().toString(36)}`;
 
         await setDoc(docRef, {
-            ...cleanData,
+            ...data,
             roomName: generatedRoom,
             streamProvider: data.streamProvider || 'jitsi',
             activeViewers: data.status === 'live' ? Math.floor(Math.random() * 150) + 120 : 0,
@@ -194,23 +192,21 @@ export const liveClassService = {
 
     async updateLiveClass(id: string, data: Partial<LiveClassFormData & { roomName?: string; startedAt?: string; endedAt?: string }>): Promise<void> {
         const docRef = doc(db, COLLECTION_NAME, id);
-        const cleanData = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
-        await setDoc(docRef, {
-            ...cleanData,
-            ...(id.startsWith('default-live-') ? { createdAt: serverTimestamp() } : {}),
+        await updateDoc(docRef, {
+            ...data,
             updatedAt: serverTimestamp()
-        }, { merge: true });
+        });
     },
 
     // Session State Management: Instructor Starts Class
     async startLiveClass(id: string): Promise<void> {
         const docRef = doc(db, COLLECTION_NAME, id);
-        await setDoc(docRef, {
+        await updateDoc(docRef, {
             status: 'live',
             startedAt: new Date().toISOString(),
             activeViewers: Math.floor(Math.random() * 150) + 120,
             updatedAt: serverTimestamp()
-        }, { merge: true });
+        });
     },
 
     // Session State Management: Instructor Ends Class for All
@@ -225,17 +221,17 @@ export const liveClassService = {
         if (recordingUrl) {
             updateData.recordingUrl = recordingUrl;
         }
-        await setDoc(docRef, updateData, { merge: true });
+        await updateDoc(docRef, updateData);
     },
 
     // Save or update class replay/recording URL
     async saveClassRecording(id: string, recordingUrl: string): Promise<void> {
         const docRef = doc(db, COLLECTION_NAME, id);
-        await setDoc(docRef, {
+        await updateDoc(docRef, {
             recordingUrl,
             status: 'completed',
             updatedAt: serverTimestamp()
-        }, { merge: true });
+        });
     },
 
     async setLiveClassStatus(id: string, status: LiveClass['status']): Promise<void> {
@@ -251,7 +247,7 @@ export const liveClassService = {
             updatePayload.endedAt = new Date().toISOString();
             updatePayload.activeViewers = 0;
         }
-        await setDoc(docRef, updatePayload, { merge: true });
+        await updateDoc(docRef, updatePayload);
     },
 
     async deleteLiveClass(id: string): Promise<void> {
@@ -269,10 +265,22 @@ export const liveClassService = {
         userAvatar?: string;
         isInstructor: boolean;
     }): Promise<JitsiTokenResponse> {
+        const idToken = await auth?.currentUser?.getIdToken();
+        if (!idToken) throw new Error('Please log in to join this class.');
+
+        // In development, Vite forwards /api to the local backend
+        const baseUrl = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '');
+        const response = await fetch(`${baseUrl}/api/live-token`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+            body: JSON.stringify(params)
+        });
+
         // Never join without a token: the server decides who may enter and who is the host
-        const errorMessage = 'Could not connect to the live class. Please try again.';
-        const data = await postApi<JitsiTokenResponse>('/api/live-token', params, { withLogin: true, errorMessage });
-        if (!data.token) throw new Error(errorMessage);
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data?.token) {
+            throw new Error(data?.error || 'Could not connect to the live class. Please try again.');
+        }
         return data;
     },
 

@@ -163,7 +163,7 @@ export const DEFAULT_COMMUNITY_POSTS: CommunityPost[] = [
     },
     {
         id: 'seed-post-3',
-        author: 'Examinantt Study Team',
+        author: 'Examinant Study Team',
         avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
         badge: 'Official',
         role: 'Educator',

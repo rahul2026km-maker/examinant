@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useSearchParams, type NavigateFunction } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
     Search, Loader2, Sparkles, Filter, ChevronRight, BookOpen, Clock, 
@@ -7,13 +7,13 @@ import {
     CheckCircle2, PlayCircle, Target, Layers, LayoutGrid
 } from 'lucide-react';
 import { db } from '../../firebase';
-import { collection, onSnapshot, query, where, getDocs, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
 import type { TestSeries } from '../../types/test.types';
 import { getAllTestSeries, getTestSeries, sortTestSeriesWithDemoFirst } from '../../services/testSeriesService';
 import { batchContentService } from '../../services/batchContentService';
 import TestSeriesCard from '../../components/landing/TestSeriesCard';
-import { payForItem } from '../../services/paymentService';
+import { loadRazorpay } from '../../utils/razorpay';
 import { studentService } from '../../services/studentService';
 import { useExamList } from '../../hooks/useExamList';
 import { EXAM_SUBCATEGORIES } from '../../services/examService';
@@ -47,7 +47,7 @@ interface PurchasedTest {
     category?: string;
     subCategory?: string;
     price: number;
-    purchaseDate: Timestamp | Date | string | number | null;
+    purchaseDate: any;
 }
 
 interface TestItem {
@@ -58,7 +58,7 @@ interface TestItem {
     settings: {
         duration: number;
     };
-    questions?: unknown[];
+    questions?: any[];
     questionIds?: string[];
     omrTemplate?: { totalQuestions: number };
 }
@@ -67,7 +67,7 @@ interface Attempt {
     id: string;
     testId: string;
     score: number;
-    attemptDate: Timestamp | Date | string | number | null;
+    attemptDate: any;
 }
 
 const getCategoryIcon = (category?: string) => {
@@ -191,13 +191,11 @@ const AttemptModeModal = ({ isOpen, onClose, onConfirm, testName }: {
 const SeriesCard = ({ 
     purchase, 
     seriesTests, 
-    attemptsMap,
-    thumbnailUrl
+    attemptsMap 
 }: { 
     purchase: PurchasedTest, 
     seriesTests: TestItem[], 
-    attemptsMap: Record<string, Attempt[]>,
-    thumbnailUrl?: string
+    attemptsMap: Record<string, Attempt[]> 
 }) => {
     const navigate = useNavigate();
     const [isExpanded, setIsExpanded] = useState(false);
@@ -205,8 +203,6 @@ const SeriesCard = ({
     const [showAllTests, setShowAllTests] = useState(false);
     const [isModeModalOpen, setIsModeModalOpen] = useState(false);
     const [selectedTest, setSelectedTest] = useState<TestItem | null>(null);
-    const [imageError, setImageError] = useState(false);
-    const isBatchIncluded = purchase.id.startsWith('batch-');
 
     const title = purchase.seriesTitle || purchase.testTitle;
     const totalTestsCount = seriesTests.length;
@@ -227,11 +223,7 @@ const SeriesCard = ({
     const displayedTests = showAllTests ? filteredTests : filteredTests.slice(0, 6);
     const styleInfo = getCategoryIcon(purchase.category);
 
-    const purchaseDateObj = purchase.purchaseDate instanceof Timestamp
-        ? purchase.purchaseDate.toDate()
-        : purchase.purchaseDate instanceof Date
-            ? purchase.purchaseDate
-            : new Date(purchase.purchaseDate || 0);
+    const purchaseDateObj = purchase.purchaseDate?.toDate ? purchase.purchaseDate.toDate() : new Date(purchase.purchaseDate || Date.now());
     const validityDateObj = new Date(purchaseDateObj);
     validityDateObj.setFullYear(validityDateObj.getFullYear() + 1);
     
@@ -246,33 +238,26 @@ const SeriesCard = ({
             {!isExpanded ? (
                 <div
                     onClick={() => setIsExpanded(true)}
-                    className="p-4 sm:p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 cursor-pointer group hover:bg-[#10224A]/30 transition-colors"
+                    className="p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 cursor-pointer group hover:bg-[#10224A]/30 transition-colors"
                 >
                     <div className="flex items-center gap-6">
-                        {thumbnailUrl && !imageError ? (
-                            <img src={thumbnailUrl} alt={title} onError={() => setImageError(true)} className="h-14 w-24 rounded-xl border border-white/10 bg-[#070D1E] object-contain p-0.5 shrink-0" />
-                        ) : (
-                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 transition-all duration-300 ${styleInfo.bg}`}>{styleInfo.icon}</div>
-                        )}
+                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-300 ${styleInfo.bg}`}>
+                            {styleInfo.icon}
+                        </div>
                         <div>
-                            <div className="flex flex-wrap items-center gap-2.5">
+                            <div className="flex flex-wrap items-center gap-3">
                                 <h3 className="text-xl font-black text-white tracking-tight group-hover:text-[#38BDF8] transition-colors">{title}</h3>
                                 <span className="bg-blue-500/10 text-[#38BDF8] text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest border border-blue-500/20">
                                     {purchase.category || 'Expert'}{purchase.subCategory ? ` (${purchase.subCategory})` : ''}
                                 </span>
-                                {isBatchIncluded && (
-                                    <span className="bg-emerald-500/15 text-emerald-300 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest border border-emerald-500/30">
-                                        100% Free with Batch
-                                    </span>
-                                )}
                             </div>
                             <p className="text-slate-400 text-xs font-bold mt-1 uppercase tracking-wider">
-                                {isBatchIncluded ? 'Included with Batch • Unlocked' : `Purchased on ${formattedPurchaseDate} • Valid till ${formattedValidityDate}`}
+                                {purchase.id.startsWith('batch-') ? 'Included with your batch' : `Purchased on ${formattedPurchaseDate} • Valid till ${formattedValidityDate}`}
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-4 sm:gap-8 lg:gap-12">
+                    <div className="flex flex-wrap items-center gap-8 lg:gap-12">
                         <div className="text-center min-w-[70px]">
                             <span className="block text-[10px] text-slate-400 font-bold uppercase tracking-wider">Total Tests</span>
                             <span className="font-black text-white text-lg">{totalTestsCount}+</span>
@@ -301,28 +286,19 @@ const SeriesCard = ({
                 </div>
             ) : (
                 <div className="flex flex-col">
-                    <div className="bg-gradient-to-r from-[#070D1E] via-[#0B1E3F] to-[#070D1E] p-4 sm:p-6 lg:p-8 text-white relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-5 lg:gap-8 border-b border-[#17274B]">
+                    <div className="bg-gradient-to-r from-[#070D1E] via-[#0B1E3F] to-[#070D1E] p-8 text-white relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-8 border-b border-[#17274B]">
                         <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl -translate-y-1/3 translate-x-1/3 pointer-events-none"></div>
                         
                         <div className="flex items-center gap-6 relative z-10">
-                            {thumbnailUrl && !imageError ? (
-                                <img src={thumbnailUrl} alt={title} onError={() => setImageError(true)} className="h-16 w-24 rounded-2xl border border-white/20 bg-[#070D1E] object-contain p-1 shrink-0" />
-                            ) : (
-                                <div className="w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 shrink-0">
-                                    <Trophy size={32} className="text-[#38BDF8]" />
-                                </div>
-                            )}
+                            <div className="w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20">
+                                <Trophy size={32} className="text-[#38BDF8]" />
+                            </div>
                             <div>
-                                <div className="flex flex-wrap items-center gap-2.5">
+                                <div className="flex flex-wrap items-center gap-3">
                                     <h3 className="text-2xl font-black tracking-tight text-white">{title}</h3>
                                     <span className="bg-blue-500/20 text-[#38BDF8] text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest border border-blue-400/30">
                                         {purchase.category || 'Expert'}
                                     </span>
-                                    {isBatchIncluded && (
-                                        <span className="bg-emerald-500/20 text-emerald-300 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest border border-emerald-400/30">
-                                            Included with Batch
-                                        </span>
-                                    )}
                                 </div>
                                 <p className="text-slate-300 text-xs font-semibold mt-1">
                                     {purchase.id.startsWith('batch-') ? 'Included with your batch' : `Purchased on ${formattedPurchaseDate} • Valid till ${formattedValidityDate}`}
@@ -369,7 +345,7 @@ const SeriesCard = ({
                     </div>
 
                     {/* Filter Tabs */}
-                    <div className="px-4 sm:px-8 pt-5 pb-2 border-b border-[#17274B] flex overflow-x-auto gap-4 sm:gap-6 bg-[#0B152B] whitespace-nowrap">
+                    <div className="px-8 pt-6 pb-2 border-b border-[#17274B] flex gap-6 bg-[#0B152B]">
                         <button
                             onClick={() => { setActiveFilter('all'); setShowAllTests(false); }}
                             className={`pb-3 font-bold text-xs uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
@@ -403,7 +379,7 @@ const SeriesCard = ({
                     </div>
 
                     {/* Test items */}
-                    <div className="bg-[#070D1E]/70 p-4 sm:p-6 lg:p-8 space-y-4">
+                    <div className="bg-[#070D1E]/70 p-8 space-y-4">
                         {displayedTests.length === 0 ? (
                             <div className="py-12 text-center text-slate-400 font-bold text-sm bg-[#0B152B] rounded-3xl border border-[#17274B]">
                                 No tests found matching the criteria.
@@ -626,20 +602,13 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
             const purchasesRef = collection(db, 'users', currentUser.uid, 'purchases');
             const unsubscribePurchases = onSnapshot(purchasesRef, (snapshot) => {
                 if (snapshot && snapshot.docs) {
-                    const activePurchases = snapshot.docs.map(doc => doc.data()).filter(purchase => {
-                        const inactive = ['refunded', 'cancelled', 'canceled', 'failed', 'pending', 'expired', 'inactive'];
-                        const status = String(purchase.status || '').toLowerCase();
-                        const paymentStatus = String(purchase.paymentStatus || '').toLowerCase();
-                        return !inactive.includes(status) && !inactive.includes(paymentStatus)
-                            && purchase.type !== 'course' && purchase.type !== 'resource';
-                    });
-                    const ids = new Set(activePurchases.map(purchase => purchase.seriesId || purchase.testId).filter(Boolean));
+                    const ids = new Set(snapshot.docs.map(doc => doc.data()?.seriesId || doc.data()?.testId).filter(Boolean));
                     setPurchasedTestIds(ids);
 
-                    const testsList = snapshot.docs.filter(doc => {
-                        const purchase = doc.data();
-                        return activePurchases.some(active => active.seriesId === purchase.seriesId && active.testId === purchase.testId);
-                    }).map(doc => ({ id: doc.id, ...doc.data() })) as PurchasedTest[];
+                    const testsList = snapshot.docs.map(doc => ({
+                        id: doc.id,
+                        ...doc.data()
+                    })) as PurchasedTest[];
                     setPurchasedTests(testsList);
                 }
                 setIsLoadingMyTests(false);
@@ -750,21 +719,49 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
         setEnrollingId(series.id);
         try {
             if (series.pricing?.type === 'paid' && (series.pricing.amount || 0) > 0) {
-                const paid = await payForItem({
-                    itemType: 'testSeries',
-                    itemId: series.id,
-                    description: `Purchase: ${series.name || 'Test Series'}`,
-                    prefill: {
-                        name: profileData?.fullName || currentUser.displayName,
-                        email: profileData?.email || currentUser.email,
-                        contact: profileData?.mobile
-                    }
-                });
-                setEnrollingId(null);
-                if (paid) {
-                    alert('Success! You are now enrolled.');
-                    handleTabChange('my-tests');
+                const res = await loadRazorpay();
+                if (!res) {
+                    alert('Razorpay SDK failed to load.');
+                    setEnrollingId(null);
+                    return;
                 }
+
+                const options = {
+                    key: 'rzp_live_TAGGnZwDvZubIP',
+                    amount: (series.pricing.amount || 0) * 100,
+                    currency: 'INR',
+                    name: 'Examinant',
+                    description: `Purchase: ${series.name || 'Test Series'}`,
+                    image: 'https://examinantt.web.app/logo192.png',
+                    handler: async function (response: any) {
+                        try {
+                            await studentService.enrollInTestSeries(currentUser.uid, series, {
+                                paymentId: response.razorpay_payment_id,
+                                paymentStatus: 'completed'
+                            }, {
+                                displayName: currentUser.displayName,
+                                email: currentUser.email,
+                                phoneNumber: currentUser.phoneNumber,
+                                fullName: profileData?.fullName,
+                                mobile: profileData?.mobile
+                            });
+                            alert('Success! You are now enrolled.');
+                            handleTabChange('my-tests');
+                        } catch (err) {
+                            console.error("Enrollment error:", err);
+                        }
+                    },
+                    prefill: {
+                        name: profileData?.fullName || currentUser.displayName || 'Student',
+                        email: profileData?.email || currentUser.email || 'student@example.com'
+                    },
+                    theme: { color: '#2563eb' },
+                    modal: { ondismiss: () => setEnrollingId(null) }
+                };
+
+                const paymentObject = new (window as any).Razorpay(options);
+                paymentObject.open();
+                setEnrollingId(null);
             } else {
                 await studentService.enrollInTestSeries(currentUser.uid, series, {
                     paymentId: 'free',
@@ -781,7 +778,6 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
             }
         } catch (error) {
             console.error("Enrollment failed", error);
-            alert(error instanceof Error ? error.message : 'Failed to enroll. Please try again.');
             setEnrollingId(null);
         }
     };
@@ -789,7 +785,7 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
     // Filter catalog tests
     const filteredCatalogTests = sortTestSeriesWithDemoFirst((tests || []).filter(test => {
         if (!test) return false;
-        const seriesName = test.name || '';
+        const seriesName = test.name || (test as any).title || '';
         const category = test.examCategory || '';
         const subCategory = test.examSubCategory || '';
         const searchLower = (searchTerm || '').toLowerCase();
@@ -837,7 +833,7 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
                 <div>
                     <div className="flex items-center gap-2 text-[#38BDF8] mb-2">
                         <Sparkles size={18} className="fill-[#38BDF8]" />
-                        <span className="text-xs font-black uppercase tracking-[0.2em]">Examinantt Test Arena</span>
+                        <span className="text-xs font-black uppercase tracking-[0.2em]">Examinant Test Arena</span>
                     </div>
                     <h1 className="text-3xl lg:text-4xl font-black text-white tracking-tight">Test Series</h1>
                     <p className="text-slate-400 font-medium text-sm mt-1">
@@ -883,19 +879,6 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
                 </div>
             </div>
 
-            <div aria-label="Test Center shortcuts" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {[
-                    { label: 'Attempted Tests', note: `${testsAttemptedCount} tests attempted`, icon: <CheckCircle2 size={18} />, path: '/dashboard/results' },
-                    { label: 'Leaderboard', note: 'Compare your performance', icon: <Trophy size={18} />, path: '/dashboard/analytics?tab=compare' },
-                    { label: 'Performance Analytics', note: 'Review strengths and trends', icon: <TrendingUp size={18} />, path: '/dashboard/analytics' }
-                ].map(action => (
-                    <button key={action.label} onClick={() => navigate(action.path)} className="flex items-center gap-3 rounded-2xl border border-[#17274B] bg-[#0B152B] p-4 text-left hover:border-blue-400/50 hover:bg-[#10224A]">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-300">{action.icon}</span>
-                        <span><span className="block text-sm font-black text-white">{action.label}</span><span className="mt-0.5 block text-xs text-slate-400">{action.note}</span></span>
-                    </button>
-                ))}
-            </div>
-
             {/* TAB 1: MY TEST SERIES */}
             {activeTab === 'my-tests' && (
                 <div className="space-y-10">
@@ -909,9 +892,7 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
                                 <div>
                                     <span className="block text-[10px] text-[#38BDF8] font-black uppercase tracking-wider mb-1">My Test Series</span>
                                     <span className="font-black text-white text-3xl">{totalPurchasedCount}</span>
-                                    <span className="text-[10px] text-slate-400 font-bold block mt-0.5">
-                                        {batchSeriesIds.size > 0 ? 'Purchased & Batch Included' : 'Purchased'}
-                                    </span>
+                                    <span className="text-[10px] text-slate-400 font-bold block mt-0.5">Purchased</span>
                                 </div>
                             </div>
 
@@ -997,7 +978,6 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
                                         purchase={purchase} 
                                         seriesTests={seriesTests} 
                                         attemptsMap={attemptsMap} 
-                                        thumbnailUrl={seriesInfo[seriesId]?.thumbnailUrl}
                                     />
                                 );
                             })
@@ -1080,7 +1060,7 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                            {filteredTestCatalogItem(filteredCatalogTests, purchasedTestIds, batchSeriesIds, enrollingId, navigate, handleBuy)}
+                            {filteredTestCatalogItem(filteredCatalogTests, purchasedTestIds, enrollingId, navigate, handleBuy)}
                         </div>
                     )}
                 </div>
@@ -1093,14 +1073,12 @@ const StudentMarketPage = ({ defaultTab }: { defaultTab?: 'my-tests' | 'all-test
 function filteredTestCatalogItem(
     testsList: TestSeries[], 
     purchasedTestIds: Set<string>, 
-    batchSeriesIds: Set<string>,
     enrollingId: string | null, 
-    navigate: NavigateFunction,
+    navigate: any, 
     handleBuy: (series: TestSeries) => void
 ) {
     return testsList.map((series) => {
         const isOwned = purchasedTestIds.has(series.id);
-        const isBatchIncluded = batchSeriesIds.has(series.id);
         const isBuying = enrollingId === series.id;
         const isFree = series.pricing?.type === 'free' || !series.pricing?.amount || series.pricing.amount === 0;
 
@@ -1112,9 +1090,9 @@ function filteredTestCatalogItem(
                 >
                     Explore
                 </button>
-                <div className="flex-1 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 cursor-default px-2 text-center">
-                    <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-                    {isBatchIncluded ? 'In Batch' : 'Enrolled'}
+                <div className="flex-1 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 cursor-default">
+                    <CheckCircle2 size={14} className="text-emerald-400" />
+                    Enrolled
                 </div>
             </>
         ) : (
@@ -1151,16 +1129,15 @@ function filteredTestCatalogItem(
                     id={series.id}
                     title={series.name}
                     description={series.description}
-                    isNew={false}
-                    features={[]}
+                    isNew={!!(series as any).isNew}
+                    features={(series as any).features || []}
                     originalPrice={series.pricing?.type === 'paid' ? `${Math.floor((series.pricing.amount || 0) * 4)}` : '0'}
                     price={series.pricing?.type === 'paid' ? `${series.pricing.amount}` : 'Free'}
                     colorTheme="blue"
                     examCategory={series.examCategory}
                     examSubCategory={series.examSubCategory}
-                    testCount={series.testIds?.length || 0}
+                    testCount={(series as any).testIds?.length || 0}
                     thumbnailUrl={series.thumbnailUrl}
-                    batchBadge={isBatchIncluded ? '100% Free with Batch' : undefined}
                     actions={actionButton}
                     isDark={true}
                 />

@@ -54,7 +54,7 @@ export const StudentLiveClassesSection: React.FC<StudentLiveClassesSectionProps>
     // Chat state inside modal
     const [chatInput, setChatInput] = useState<string>('');
     const [chatMessages, setChatMessages] = useState<LiveChatMessage[]>([
-        { id: '1', user: 'Examinantt Moderator', avatarBg: 'bg-rose-600', message: 'Welcome students! Keep your formula notebooks ready for live problem drills.', time: '10:00 AM', isFaculty: true },
+        { id: '1', user: 'Examinant Moderator', avatarBg: 'bg-rose-600', message: 'Welcome students! Keep your formula notebooks ready for live problem drills.', time: '10:00 AM', isFaculty: true },
         { id: '2', user: 'Aryan Sharma', avatarBg: 'bg-blue-600', message: 'Good morning sir, ready for today\'s high-yield shortcuts!', time: '10:02 AM' },
         { id: '3', user: 'Priya Verma', avatarBg: 'bg-emerald-600', message: 'Audio and board clarity is excellent today 🚀', time: '10:04 AM' },
         { id: '4', user: 'Rohan Gupta', avatarBg: 'bg-purple-600', message: 'Sir will the class PDF notes be available right after this stream?', time: '10:05 AM' }
@@ -369,85 +369,7 @@ export const StudentLiveClassesSection: React.FC<StudentLiveClassesSectionProps>
                 </div>
             )}
 
-            {/* Grid of Other Live / Upcoming Classes (or Module-wise Replays) */}
-            {activeTab === 'recordings' ? (
-                <div className="space-y-6">
-                    {Object.entries(
-                        displayedClasses.reduce<Record<string, LiveClass[]>>((groups, item) => {
-                            const groupLabel = `${item.batchName || 'General'} · ${item.moduleName || item.subject || 'Other'}`;
-                            (groups[groupLabel] ||= []).push(item);
-                            return groups;
-                        }, {})
-                    ).map(([groupLabel, groupItems]) => (
-                        <section key={groupLabel} className="rounded-3xl border border-indigo-400/20 bg-indigo-500/[0.04] p-4 sm:p-5 space-y-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-l-4 border-indigo-400 bg-[#0B152B] px-4 py-3">
-                                <span className="text-sm font-black text-indigo-200 flex items-center gap-2">
-                                    <BookOpen size={15} className="text-indigo-400 shrink-0" />
-                                    <span>{groupLabel}</span>
-                                </span>
-                                <span className="text-xs font-bold text-slate-400">
-                                    {groupItems.length} replay{groupItems.length === 1 ? '' : 's'}
-                                </span>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                {groupItems.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="bg-[#0B152B] p-4 sm:p-5 rounded-3xl border border-[#17274B] hover:border-blue-500/40 transition-all duration-300 flex flex-col justify-between group hover:shadow-2xl"
-                                    >
-                                        <div className="space-y-3">
-                                            <div className="relative h-36 rounded-2xl overflow-hidden bg-[#070D1E]">
-                                                <img
-                                                    src={item.thumbnailUrl || "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=800&auto=format&fit=crop"}
-                                                    alt={item.title}
-                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80"
-                                                />
-                                                <div className="absolute inset-0 bg-gradient-to-t from-[#0B152B] via-transparent to-transparent" />
-                                                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                                                    <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border shadow-sm bg-emerald-500/20 text-emerald-300 border-emerald-500/30 backdrop-blur-md">
-                                                        Recorded
-                                                    </span>
-                                                    <span className="bg-[#070D1E]/80 backdrop-blur-md text-[#38BDF8] text-[9px] font-black uppercase px-2 py-0.5 rounded-full border border-blue-500/20">
-                                                        {item.subject}
-                                                    </span>
-                                                </div>
-                                                <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-[10px] font-bold text-slate-300">
-                                                    <div className="flex items-center gap-1">
-                                                        <Calendar size={12} className="text-orange-400" />
-                                                        <span>{formatScheduledTime(item.scheduledStartTime)}</span>
-                                                    </div>
-                                                    <div className="flex items-center gap-1">
-                                                        <Clock size={12} className="text-[#38BDF8]" />
-                                                        <span>{item.durationMinutes}m</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <h4 className="font-black text-sm text-white line-clamp-2 leading-snug group-hover:text-[#38BDF8] transition-colors">
-                                                    {item.title}
-                                                </h4>
-                                                <div className="flex items-center justify-between mt-2 text-[11px] font-semibold text-slate-400">
-                                                    <span className="text-slate-300">By {item.educatorName}</span>
-                                                    <span className="text-xs font-bold text-orange-400">{item.examCategory}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="mt-4 pt-3 border-t border-[#17274B]">
-                                            <button
-                                                onClick={() => setActiveStreamingClass(item)}
-                                                className="w-full py-2.5 bg-[#070D1E] hover:bg-blue-600 text-slate-200 hover:text-white font-bold text-xs uppercase tracking-wider rounded-xl border border-[#17274B] flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                                            >
-                                                <PlayCircle size={15} className="text-[#38BDF8]" />
-                                                <span>Watch Past Recording</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </section>
-                    ))}
-                </div>
-            ) : (
+            {/* Grid of Other Live / Upcoming Classes */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {displayedClasses.map((item) => {
                     const isLive = item.status === 'live';
@@ -520,9 +442,9 @@ export const StudentLiveClassesSection: React.FC<StudentLiveClassesSectionProps>
 
                                 {/* Title & Faculty */}
                                 <div>
-                                    {(item.batchName || item.moduleName) && (
-                                        <div className="mb-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold max-w-full truncate">
-                                            <span>🎓 {[item.batchName, item.moduleName].filter(Boolean).join(' · ')}</span>
+                                    {item.batchName && (
+                                        <div className="mb-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold">
+                                            <span>🎓 {item.batchName}</span>
                                         </div>
                                     )}
                                     <h4 className="font-black text-sm text-white line-clamp-2 leading-snug group-hover:text-[#38BDF8] transition-colors">
@@ -580,7 +502,8 @@ export const StudentLiveClassesSection: React.FC<StudentLiveClassesSectionProps>
                     );
                 })}
             </div>
-            )}
+
+            {/* Empty State */}
             {displayedClasses.length === 0 && !isLoading && (
                 <div className="bg-[#0B152B] p-8 rounded-3xl border border-[#17274B] text-center space-y-3">
                     <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-[#38BDF8] flex items-center justify-center mx-auto">
@@ -669,7 +592,7 @@ export const StudentLiveClassesSection: React.FC<StudentLiveClassesSectionProps>
                                                 </div>
                                                 <div>
                                                     <h4 className="text-xs font-black text-white">{activeStreamingClass.educatorName}</h4>
-                                                    <p className="text-[10px] font-semibold text-[#38BDF8]">Examinantt Master Faculty</p>
+                                                    <p className="text-[10px] font-semibold text-[#38BDF8]">Examinant Master Faculty</p>
                                                 </div>
                                             </div>
                                             <p className="text-xs text-slate-300 pt-1 leading-relaxed">

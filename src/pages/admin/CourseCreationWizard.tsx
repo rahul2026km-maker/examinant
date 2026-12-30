@@ -10,13 +10,14 @@ import type { Course, CourseModule, Lesson } from '../../types/course.types';
 import { useExamList } from '../../hooks/useExamList';
 import { useSubjectList } from '../../hooks/useSubjectList';
 import { groupModulesBySubject } from '../../utils/batchCurriculum';
-import BatchDetailsConfigStep from '../../components/admin/batch/BatchDetailsConfigStep';
+import BatchTestSeriesStep from '../../components/admin/batch/BatchTestSeriesStep';
+import BatchResourcesStep from '../../components/admin/batch/BatchResourcesStep';
 import { uploadToCloudinary } from '../../utils/cloudinary';
 import { getAllTestSeries } from '../../services/testSeriesService';
 import { VideoPlayer } from '../../components/common/VideoPlayer';
 
 const UNTITLED_BATCH = 'Untitled Batch';
-const STEPS = ['Basic Details & Pricing', 'Curriculum Builder', 'Batch Details (5-Tab Config)', 'Publish & Summary'];
+const STEPS = ['Basic Details & Pricing', 'Curriculum Builder', 'Test Series', 'Resources', 'Publish & Summary'];
 
 const CourseCreationWizard = () => {
     const navigate = useNavigate();
@@ -50,7 +51,7 @@ const CourseCreationWizard = () => {
         thumbnailUrl: '',
         bannerUrl: '',
         instructor: {
-            name: 'Examinantt Expert Team',
+            name: 'Examinant Expert Team',
             title: 'Senior Educator & Subject Specialist',
             avatarUrl: '',
             bio: 'Expert educators with 10+ years of coaching experience.'
@@ -136,6 +137,8 @@ const CourseCreationWizard = () => {
         }
     };
 
+    const [isUploadingIntroVideo, setIsUploadingIntroVideo] = useState<boolean>(false);
+
     const handleImageUpload = async (file: File) => {
         setIsUploadingImage(true);
         try {
@@ -145,6 +148,18 @@ const CourseCreationWizard = () => {
             alert("Image upload failed");
         } finally {
             setIsUploadingImage(false);
+        }
+    };
+
+    const handleIntroVideoUpload = async (file: File) => {
+        setIsUploadingIntroVideo(true);
+        try {
+            const url = await uploadToCloudinary(file, undefined, 'video');
+            setFormData(prev => ({ ...prev, introVideoUrl: url }));
+        } catch {
+            alert("Course promo/intro video upload failed");
+        } finally {
+            setIsUploadingIntroVideo(false);
         }
     };
 
@@ -338,8 +353,8 @@ const CourseCreationWizard = () => {
                 setVideoUploadProgress(percent);
             }, 'video');
             setLessonFormData(prev => ({ ...prev, videoUrl: url }));
-        } catch (error) {
-            alert(error instanceof Error ? error.message : "Video upload failed");
+        } catch {
+            alert("Video upload failed");
         } finally {
             setIsUploadingLessonVideo(false);
         }
@@ -541,7 +556,7 @@ const CourseCreationWizard = () => {
                             >
                                 <option value="paid">One-Time Paid Batch</option>
                                 <option value="free">Free for All Students</option>
-                                <option value="subscription">Included in Examinantt Pro Sub</option>
+                                <option value="subscription">Included in Examinant Pro Sub</option>
                             </select>
                         </div>
 
@@ -586,6 +601,34 @@ const CourseCreationWizard = () => {
                             </div>
                             {formData.thumbnailUrl && (
                                 <img src={formData.thumbnailUrl} alt="Preview" className="w-32 h-20 rounded-xl object-cover border border-slate-200 mt-2" />
+                            )}
+                        </div>
+
+                        {/* Course Promo / Intro Video */}
+                        <div className="space-y-2 md:col-span-2 p-5 bg-blue-50/40 rounded-2xl border border-blue-100">
+                            <label className="text-xs font-black uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
+                                <Video size={16} className="text-blue-600" />
+                                <span>Course Overview / Demo Video (Optional)</span>
+                            </label>
+                            <p className="text-xs text-slate-500 font-medium">Add a promo video shown on the Course Details page to increase student conversions.</p>
+                            <div className="flex items-center gap-4 pt-1">
+                                <input
+                                    type="text"
+                                    placeholder="https://www.youtube.com/watch?v=... or Select Video File"
+                                    value={formData.introVideoUrl || ''}
+                                    onChange={(e) => setFormData(p => ({ ...p, introVideoUrl: e.target.value }))}
+                                    className="flex-1 px-4 py-3 bg-white border border-slate-200 rounded-xl font-medium text-slate-800 text-sm"
+                                />
+                                <label className="flex items-center gap-2 px-5 py-3 bg-blue-600 text-white font-extrabold text-xs rounded-xl cursor-pointer hover:bg-blue-700 transition-colors shrink-0 shadow-sm">
+                                    {isUploadingIntroVideo ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+                                    <span>Select Video File</span>
+                                    <input type="file" accept="video/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleIntroVideoUpload(e.target.files[0])} />
+                                </label>
+                            </div>
+                            {formData.introVideoUrl && (
+                                <div className="mt-3 rounded-2xl overflow-hidden max-w-md border border-slate-200">
+                                    <VideoPlayer videoUrl={formData.introVideoUrl} title={formData.title || 'Course Intro Video'} />
+                                </div>
                             )}
                         </div>
                     </div>
@@ -1051,49 +1094,48 @@ const CourseCreationWizard = () => {
 
                     <div className="flex justify-between gap-3 pt-4 border-t border-slate-100">
                         <button onClick={() => setStep(1)} className="px-6 py-3 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl">Back</button>
-                        <button onClick={() => setStep(3)} className="px-8 py-3 bg-blue-600 text-white font-extrabold text-sm rounded-2xl shadow-lg shadow-blue-500/25">Continue to Batch Details</button>
+                        <button onClick={() => setStep(3)} className="px-8 py-3 bg-blue-600 text-white font-extrabold text-sm rounded-2xl shadow-lg shadow-blue-500/25">Continue to Test Series</button>
                     </div>
                 </div>
             )}
 
-            {/* STEP 3: Batch Details (5-Tab Configuration) */}
+            {/* STEP 3: Test Series */}
             {isReady && step === 3 && (
                 <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-100 shadow-sm space-y-8">
-                    <BatchDetailsConfigStep
+                    <BatchTestSeriesStep
                         batchId={courseId}
                         ensureBatchId={ensureBatchId}
-                        formData={formData}
-                        onChange={(updates) => setFormData(p => ({ ...p, ...updates }))}
-                        onSaveFields={saveBatchFields}
+                        examCategory={formData.examCategory || ''}
+                        includedIds={formData.includedTestSeriesIds || []}
+                        onChange={(ids) => saveBatchFields({ includedTestSeriesIds: ids })}
                     />
 
-                    <div className="flex flex-wrap justify-between gap-3 pt-4 border-t border-slate-100">
+                    <div className="flex justify-between gap-3 pt-4 border-t border-slate-100">
                         <button onClick={() => setStep(2)} className="px-6 py-3 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl">Back</button>
-                        <button
-                            onClick={async () => {
-                                setIsSaving(true);
-                                try {
-                                    await saveBatch(formData.status || 'draft');
-                                    setStep(4);
-                                } catch {
-                                    alert('Failed to save batch details.');
-                                } finally {
-                                    setIsSaving(false);
-                                }
-                            }}
-                            disabled={isSaving}
-                            className="flex items-center gap-2 px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm rounded-2xl shadow-lg shadow-blue-500/25"
-                        >
-                            {isSaving ? <Loader2 size={16} className="animate-spin" /> : null}
-                            <span>Save & Continue to Review</span>
-                        </button>
+                        <button onClick={() => setStep(4)} className="px-8 py-3 bg-blue-600 text-white font-extrabold text-sm rounded-2xl shadow-lg shadow-blue-500/25">Continue to Resources</button>
                     </div>
                 </div>
             )}
 
-            {/* STEP 4: Review & Publish */}
+            {/* STEP 4: Resources */}
             {isReady && step === 4 && (
-                <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-100 shadow-sm space-y-8">
+                <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-100 shadow-sm space-y-8">
+                    <BatchResourcesStep
+                        examCategory={formData.examCategory || ''}
+                        includedIds={formData.includedResourcePackageIds || []}
+                        onChange={(ids) => saveBatchFields({ includedResourcePackageIds: ids })}
+                    />
+
+                    <div className="flex justify-between gap-3 pt-4 border-t border-slate-100">
+                        <button onClick={() => setStep(3)} className="px-6 py-3 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl">Back</button>
+                        <button onClick={() => setStep(5)} className="px-8 py-3 bg-blue-600 text-white font-extrabold text-sm rounded-2xl shadow-lg shadow-blue-500/25">Continue to Review</button>
+                    </div>
+                </div>
+            )}
+
+            {/* STEP 5: Review & Publish */}
+            {isReady && step === 5 && (
+                <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm space-y-8">
                     <div>
                         <h2 className="text-2xl font-black text-slate-900">Review & Publish Batch</h2>
                         <p className="text-slate-500 text-sm font-medium mt-1">Review full batch details and set publication status.</p>
@@ -1114,33 +1156,27 @@ const CourseCreationWizard = () => {
                             <span>{batchSubjects.length} Subjects</span>
                             <span>{modules.length} Modules</span>
                             <span>{Object.values(moduleLessons).flat().length} Total Lectures</span>
-                            <span>{formData.demoClasses?.length || 0} Demo Classes</span>
-                            <span>{(formData.instructor?.name ? 1 : 0) + (formData.teachers?.length || 0)} Teachers</span>
                             <span>{formData.includedTestSeriesIds?.length || 0} Test Series</span>
                             <span>{formData.includedResourcePackageIds?.length || 0} Resource Packages</span>
-                            <span>{formData.timetable?.length || 0} Timetable Slots</span>
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap justify-between gap-4 pt-4 border-t border-slate-100">
-                        <button onClick={() => setStep(3)} className="px-6 py-3 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl">Back</button>
-                        <div className="flex flex-wrap gap-3">
-                            <button
-                                onClick={() => handlePublishCourse('draft')}
-                                disabled={isSaving}
-                                className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm rounded-xl"
-                            >
-                                Save as Draft
-                            </button>
-                            <button
-                                onClick={() => handlePublishCourse('published')}
-                                disabled={isSaving}
-                                className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm px-8 py-3.5 rounded-2xl shadow-lg shadow-emerald-500/25"
-                            >
-                                <CheckCircle2 size={18} />
-                                <span>Publish Batch Now</span>
-                            </button>
-                        </div>
+                    <div className="flex justify-end gap-4 pt-4 border-t border-slate-100">
+                        <button
+                            onClick={() => handlePublishCourse('draft')}
+                            disabled={isSaving}
+                            className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm rounded-xl"
+                        >
+                            Save as Draft
+                        </button>
+                        <button
+                            onClick={() => handlePublishCourse('published')}
+                            disabled={isSaving}
+                            className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm px-8 py-3.5 rounded-2xl shadow-lg shadow-emerald-500/25"
+                        >
+                            <CheckCircle2 size={18} />
+                            <span>Publish Batch Now</span>
+                        </button>
                     </div>
                 </div>
             )}

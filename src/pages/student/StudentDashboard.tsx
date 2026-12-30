@@ -31,7 +31,6 @@ import { courseService } from '../../services/courseService';
 import type { Course, CourseEnrollment } from '../../types/course.types';
 import StudentLiveClassesSection from '../../components/student/StudentLiveClassesSection';
 import ContinueLearningSection from '../../components/student/ContinueLearningSection';
-import ExamPreparationOverview from '../../components/student/ExamPreparationOverview';
 import {
     AreaChart,
     Area,
@@ -45,6 +44,7 @@ import {
 } from 'recharts';
 import {
     getStudentStats,
+    getRecommendedSeries,
     getActiveTests,
     formatDurationHours,
     type StudentStats,
@@ -83,8 +83,9 @@ const StudentDashboard = () => {
         const loadDashboardData = async () => {
             if (currentUser) {
                 try {
-                    const [statsData, activeData, userEnrollments, catalogCourses] = await Promise.all([
+                    const [statsData, , activeData, userEnrollments, catalogCourses] = await Promise.all([
                         getStudentStats(currentUser.uid),
+                        getRecommendedSeries(),
                         getActiveTests(currentUser.uid),
                         entitlementService.getStudentEnrollments(currentUser.uid).catch(() => []),
                         courseService.getPublishedCourses({
@@ -138,7 +139,7 @@ const StudentDashboard = () => {
 
     if (isLoading) {
         return (
-            <div className="flex w-full min-h-[60vh] items-center justify-center bg-[#070D1E] rounded-3xl">
+            <div className="flex h-96 items-center justify-center bg-[#070D1E] -mx-6 -mt-6 -mb-10 rounded-3xl">
                 <Loader2 className="animate-spin text-blue-500" size={40} />
             </div>
         );
@@ -157,39 +158,15 @@ const StudentDashboard = () => {
             { name: 'Sun', Score: 0, Accuracy: 0 }
         ];
 
-    // Exam-aware subject fallback labels for new students with 0 attempts
-    const examKey = (targetExam || '').toLowerCase();
-    const defaultSubjects = examKey.includes('neet')
-        ? [
-            { name: 'Physics', value: 0, color: '#38BDF8' },
-            { name: 'Chemistry', value: 0, color: '#818CF8' },
-            { name: 'Botany', value: 0, color: '#34D399' },
-            { name: 'Zoology', value: 0, color: '#FBBF24' },
-        ]
-        : examKey.includes('jee')
-        ? [
-            { name: 'Physics', value: 0, color: '#38BDF8' },
-            { name: 'Chemistry', value: 0, color: '#818CF8' },
-            { name: 'Mathematics', value: 0, color: '#34D399' },
-        ]
-        : examKey.includes('cuet')
-        ? [
-            { name: 'General Test', value: 0, color: '#38BDF8' },
-            { name: 'English', value: 0, color: '#818CF8' },
-            { name: 'Physics', value: 0, color: '#34D399' },
-            { name: 'Chemistry', value: 0, color: '#FBBF24' },
-        ]
+    // Subject accuracy data for donut chart
+    const subjectWiseData = stats.subjectPerformance && stats.subjectPerformance.length > 0
+        ? stats.subjectPerformance
         : [
             { name: 'Quantitative Aptitude', value: 0, color: '#38BDF8' },
             { name: 'Reasoning Ability', value: 0, color: '#818CF8' },
             { name: 'English Language', value: 0, color: '#34D399' },
-            { name: 'General Awareness', value: 0, color: '#FBBF24' },
+            { name: 'General Awareness', value: 0, color: '#FBBF24' }
         ];
-
-    // Subject accuracy data for donut chart
-    const subjectWiseData = stats.subjectPerformance && stats.subjectPerformance.length > 0
-        ? stats.subjectPerformance
-        : defaultSubjects;
 
     // Handle empty subject data for Recharts Pie (to prevent rendering empty chart issues)
     const isPieDataEmpty = subjectWiseData.every(d => d.value === 0);
@@ -199,7 +176,7 @@ const StudentDashboard = () => {
 
     return (
         <motion.div
-            className="min-h-screen bg-[#070D1E] text-slate-100 -mx-3 sm:-mx-6 -mt-3 sm:-mt-4 -mb-10 p-3 sm:p-6 md:p-8 space-y-6 sm:space-y-8 font-sans selection:bg-orange-500 selection:text-white"
+            className="min-h-screen bg-[#070D1E] text-slate-100 -mx-6 -mt-6 -mb-10 p-4 sm:p-8 space-y-8 font-sans selection:bg-orange-500 selection:text-white"
             variants={containerVariants}
             initial="hidden"
             animate="visible"
@@ -207,7 +184,7 @@ const StudentDashboard = () => {
             {/* ========================================================================= */}
             {/* TOP WELCOME HERO BANNER (WITH IMAGE & EXAM BADGE)                         */}
             {/* ========================================================================= */}
-            <div className="relative bg-gradient-to-br from-[#0B152B] via-[#0D1B3A] to-[#070D1E] border border-[#17274B] rounded-2xl sm:rounded-[32px] p-4 sm:p-6 md:p-8 shadow-2xl overflow-hidden">
+            <div className="relative bg-gradient-to-br from-[#0B152B] via-[#0D1B3A] to-[#070D1E] border border-[#17274B] rounded-[32px] p-6 sm:p-8 shadow-2xl overflow-hidden">
                 <div className="absolute -top-24 -right-24 w-96 h-96 bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute top-1/2 left-1/3 w-72 h-72 bg-orange-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -266,10 +243,6 @@ const StudentDashboard = () => {
                     </div>
                 </div>
             </div>
-
-            <motion.div variants={itemVariants}>
-                <ExamPreparationOverview userId={currentUser?.uid || ''} enrollments={enrolledBatches} />
-            </motion.div>
 
             {/* ========================================================================= */}
             {/* 5 STATS CARDS GRID (BLUE THEMED)                                         */}
@@ -634,7 +607,7 @@ const StudentDashboard = () => {
             {/* ========================================================================= */}
             {/* RECENT ACTIVITY, QUICK ACCESS & GOLD PROMO ROW                            */}
             {/* ========================================================================= */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                 {/* Recent Test Activity */}
                 <motion.div
                     variants={itemVariants}
@@ -723,6 +696,35 @@ const StudentDashboard = () => {
                                 <span className="text-[9px] font-bold text-slate-300 tracking-tight group-hover:text-white">{btn.label}</span>
                             </button>
                         ))}
+                    </div>
+                </motion.div>
+
+                {/* Bottom Promo Card */}
+                <motion.div
+                    variants={itemVariants}
+                    className="p-5 sm:p-6 bg-gradient-to-br from-[#0F224A] via-[#1E3A75] to-[#0D1B3A] text-white border border-[#23458A] rounded-3xl shadow-xl relative overflow-hidden flex flex-col justify-between"
+                >
+                    <div className="absolute right-0 bottom-0 top-0 opacity-15 pointer-events-none flex items-center">
+                        <Crown size={110} className="text-white transform translate-x-8 translate-y-2" />
+                    </div>
+                    <div className="relative z-10 space-y-2">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 text-[#FFBB33] border border-amber-500/30 text-[10px] font-black uppercase">
+                            <Crown size={12} />
+                            <span>Examinant Gold</span>
+                        </div>
+                        <h4 className="text-sm sm:text-base font-black tracking-tight text-white">Full Exam Preparation Pass</h4>
+                        <p className="text-[11px] text-blue-200 font-medium leading-relaxed">
+                            Unlimited access to all TCS pattern mock tests, video batches, formula vaults & AIR rankings.
+                        </p>
+                    </div>
+                    <div className="relative z-10 pt-4">
+                        <button
+                            onClick={() => navigate('/dashboard/market')}
+                            className="w-full py-2.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+                        >
+                            <span>Explore Gold Series</span>
+                            <ChevronRight size={14} />
+                        </button>
                     </div>
                 </motion.div>
             </div>

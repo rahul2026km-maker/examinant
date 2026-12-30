@@ -205,7 +205,7 @@ const AdminPaymentsPage = () => {
                 </div>
 
                 <div className="overflow-x-auto">
-                    <table className="w-full min-w-[760px] text-left border-collapse">
+                    <table className="w-full text-left border-collapse">
                         <thead className="bg-slate-50/50 text-slate-500 text-xs font-bold uppercase tracking-wider">
                             <tr>
                                 <th className="px-6 py-4">Transaction Date</th>

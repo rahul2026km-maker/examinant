@@ -1045,7 +1045,7 @@ const AdminQuestionBank = () => {
             {/* Questions Table */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full min-w-[820px] text-left">
+                    <table className="w-full text-left">
                         <thead className="bg-slate-50/50 text-slate-500 text-xs font-bold uppercase tracking-wider">
                             <tr>
                                 {isSelectionMode && (

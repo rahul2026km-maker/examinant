@@ -38,8 +38,6 @@ export interface ResourcePackage {
     isFree: boolean;
     price: number;
     status: 'draft' | 'published';
-    /** PYQ document IDs included with this package. */
-    pyqIds?: string[];
     createdAt?: any;
     updatedAt?: any;
 }

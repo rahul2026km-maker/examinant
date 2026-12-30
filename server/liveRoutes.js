@@ -2,12 +2,27 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
 import { buildRoomName, canJoinClass, getOwnedIds, isStaff, sortClasses, toPublicClass } from './liveAccess.js';
-import { createRateLimit, createRequireUser } from './requireUser.js';
 
 const CLASS_COLLECTIONS = ['live_classes', 'batch_live_classes'];
 const TOKENS_PER_MINUTE = 20;
 
 const toRecords = (snapshot) => snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
+
+/** Allow each user a fixed number of calls per minute. Counts are per server instance. */
+const createRateLimit = (max) => {
+  const windows = new Map();
+  return (req, res, next) => {
+    const now = Date.now();
+    for (const [key, w] of windows) if (w.resetAt <= now) windows.delete(key);
+    const current = windows.get(req.user.uid) || { count: 0, resetAt: now + 60_000 };
+    current.count += 1;
+    windows.set(req.user.uid, current);
+    if (current.count > max) {
+      return res.status(429).json({ success: false, error: 'Too many requests. Please wait a minute and try again.' });
+    }
+    next();
+  };
+};
 
 /**
  * @param db            Firestore from the Admin SDK
@@ -22,7 +37,29 @@ export const createLiveRouter = ({ db, verifyIdToken, getJaasConfig }) => {
     res.status(500).json({ success: false, error: message });
   };
 
-  const requireUser = createRequireUser({ db, verifyIdToken });
+  // The user ID comes from the token and the role from the database, never from the request body
+  const requireUser = async (req, res, next) => {
+    const idToken = (req.headers.authorization || '').match(/^Bearer (.+)$/i)?.[1];
+    if (!idToken) return res.status(401).json({ success: false, error: 'Please log in first.' });
+
+    let claims;
+    try {
+      claims = await verifyIdToken(idToken);
+    } catch {
+      return res.status(401).json({ success: false, error: 'Your login has expired. Please log in again.' });
+    }
+
+    try {
+      const profile = (await db.collection('users').doc(claims.uid).get()).data() || {};
+      if (profile.status === 'blocked') {
+        return res.status(403).json({ success: false, error: 'Your account is blocked. Please contact admin.' });
+      }
+      req.user = { uid: claims.uid, email: claims.email || '', tokenName: claims.name, role: profile.role, profile };
+    } catch (error) {
+      return fail(res, 'Could not check your account.', error);
+    }
+    next();
+  };
 
   const findClass = async (id) => {
     if (typeof id !== 'string' || !id || id.length > 200 || id.includes('/')) return null;

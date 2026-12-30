@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-    Radio, Search, Edit2, Trash2, Loader2, Sparkles,
-    ExternalLink, Video, CheckCircle2, Upload, Layers
+    Plus, Radio, Search, Edit2, Trash2, Loader2, Sparkles, 
+    Calendar, Clock, User, ExternalLink, Video, CheckCircle2, 
+    AlertCircle, Upload, Play, Tv, Eye, Layers
 } from 'lucide-react';
 import { liveClassService } from '../../services/liveClassService';
 import type { LiveClass, LiveClassFormData } from '../../types/liveClass.types';
@@ -36,7 +37,7 @@ const DEFAULT_EDUCATORS = [
     'Neha Ma\'am',
     'Vikram Sir',
     'Dr. Priya Rao',
-    'Examinantt Expert Team'
+    'Examinant Expert Team'
 ];
 
 const AdminLiveClassesPage = () => {
@@ -50,14 +51,12 @@ const AdminLiveClassesPage = () => {
     const [statusFilter, setStatusFilter] = useState<string>('All');
     const [examFilter, setExamFilter] = useState<string>('All');
     const [batchFilter, setBatchFilter] = useState<string>('All');
-    const [viewMode, setViewMode] = useState<'table' | 'modules'>('table');
     const [batches, setBatches] = useState<Course[]>([]);
 
     // Batch curriculum modules & educator selection state
     const [batchModules, setBatchModules] = useState<CourseModule[]>([]);
     const [isLoadingModules, setIsLoadingModules] = useState<boolean>(false);
     const [isCustomSubject, setIsCustomSubject] = useState<boolean>(false);
-    const [isCustomModule, setIsCustomModule] = useState<boolean>(false);
     const [isCustomEducator, setIsCustomEducator] = useState<boolean>(false);
 
     // Modal state
@@ -75,8 +74,6 @@ const AdminLiveClassesPage = () => {
         examCategory: 'SSC',
         batchId: '',
         batchName: '',
-        moduleId: '',
-        moduleName: '',
         scheduledStartTime: new Date(Date.now() + 3600000).toISOString().slice(0, 16), // 1 hr from now formatted for datetime-local
         durationMinutes: 60,
         streamUrl: '',
@@ -135,8 +132,6 @@ const AdminLiveClassesPage = () => {
             ...p,
             batchId: selectedId,
             batchName: batch ? batch.title : '',
-            moduleId: '',
-            moduleName: '',
             examCategory: nextExamCat,
             educatorName: batchEducator || p.educatorName
         }));
@@ -183,7 +178,6 @@ const AdminLiveClassesPage = () => {
         setEditingId(null);
         setBatchModules([]);
         setIsCustomSubject(false);
-        setIsCustomModule(false);
         setIsCustomEducator(false);
         const defaultCat = exams[0] || 'CUET UG';
         const defaultSubs = CATEGORY_SUBJECTS[defaultCat] || ['Mathematics'];
@@ -195,8 +189,6 @@ const AdminLiveClassesPage = () => {
             examCategory: defaultCat,
             batchId: '',
             batchName: '',
-            moduleId: '',
-            moduleName: '',
             scheduledStartTime: new Date(Date.now() + 1800000).toISOString().slice(0, 16),
             durationMinutes: 60,
             streamUrl: '',
@@ -211,7 +203,6 @@ const AdminLiveClassesPage = () => {
     const handleOpenEditModal = async (item: LiveClass) => {
         setEditingId(item.id);
         setIsCustomSubject(false);
-        setIsCustomModule(false);
         setIsCustomEducator(false);
         const startTimeStr = item.scheduledStartTime ? new Date(item.scheduledStartTime).toISOString().slice(0, 16) : '';
         setFormData({
@@ -222,8 +213,6 @@ const AdminLiveClassesPage = () => {
             examCategory: item.examCategory,
             batchId: item.batchId || '',
             batchName: item.batchName || '',
-            moduleId: item.moduleId || '',
-            moduleName: item.moduleName || '',
             scheduledStartTime: startTimeStr,
             durationMinutes: item.durationMinutes,
             streamUrl: item.streamUrl,
@@ -256,7 +245,7 @@ const AdminLiveClassesPage = () => {
         try {
             const url = await uploadToCloudinary(file, undefined, 'image');
             setFormData(prev => ({ ...prev, thumbnailUrl: url }));
-        } catch {
+        } catch (error) {
             alert("Failed to upload thumbnail.");
         } finally {
             setIsUploadingThumb(false);
@@ -277,12 +266,9 @@ const AdminLiveClassesPage = () => {
 
         setIsSaving(true);
         try {
-            const parsedDate = formData.scheduledStartTime ? new Date(formData.scheduledStartTime) : new Date();
-            const safeIsoDate = isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString();
-
             const payload: LiveClassFormData = {
                 ...formData,
-                scheduledStartTime: safeIsoDate
+                scheduledStartTime: new Date(formData.scheduledStartTime).toISOString()
             };
 
             if (editingId) {
@@ -292,9 +278,9 @@ const AdminLiveClassesPage = () => {
             }
             setIsModalOpen(false);
             setEditingId(null);
-        } catch (error: any) {
+        } catch (error) {
             console.error("Failed to save live class:", error);
-            alert(`Error saving live class session: ${error?.message || 'Please check your connection and permissions.'}`);
+            alert("Error saving live class session.");
         } finally {
             setIsSaving(false);
         }
@@ -309,7 +295,7 @@ const AdminLiveClassesPage = () => {
             if (!window.confirm(confirmMsg)) return;
 
             await liveClassService.setLiveClassStatus(item.id, nextStatus);
-        } catch {
+        } catch (error) {
             alert("Failed to update status.");
         }
     };
@@ -318,7 +304,7 @@ const AdminLiveClassesPage = () => {
         if (!window.confirm("Are you sure you want to delete this live class?")) return;
         try {
             await liveClassService.deleteLiveClass(id);
-        } catch {
+        } catch (error) {
             alert("Failed to delete live class.");
         }
     };
@@ -418,28 +404,11 @@ const AdminLiveClassesPage = () => {
                         className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600 text-slate-800 text-sm font-medium transition-all"
                     />
                 </div>
-                <div className="flex flex-wrap gap-3 items-center">
-                    <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
-                        <button
-                            type="button"
-                            onClick={() => setViewMode('table')}
-                            className={`px-3 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${viewMode === 'table' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-                        >
-                            All Sessions
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setViewMode('modules')}
-                            className={`px-3 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${viewMode === 'modules' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-                        >
-                            Module-wise Replays
-                        </button>
-                    </div>
-
+                <div className="flex flex-wrap sm:flex-nowrap gap-3">
                     <select
                         value={batchFilter}
                         onChange={(e) => setBatchFilter(e.target.value)}
-                        className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 text-sm cursor-pointer w-full sm:w-auto sm:max-w-[200px]"
+                        className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 text-sm cursor-pointer max-w-[200px]"
                         title="Filter by batch"
                     >
                         <option value="All">All Batches</option>
@@ -453,7 +422,7 @@ const AdminLiveClassesPage = () => {
                     <select
                         value={examFilter}
                         onChange={(e) => setExamFilter(e.target.value)}
-                        className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 text-sm cursor-pointer w-full sm:w-auto"
+                        className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 text-sm cursor-pointer"
                     >
                         <option value="All">All Exams</option>
                         {exams.map(e => <option key={e} value={e}>{e}</option>)}
@@ -462,7 +431,7 @@ const AdminLiveClassesPage = () => {
                     <select
                         value={statusFilter}
                         onChange={(e) => setStatusFilter(e.target.value)}
-                        className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 text-sm cursor-pointer w-full sm:w-auto"
+                        className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 text-sm cursor-pointer"
                     >
                         <option value="All">All Statuses</option>
                         <option value="live">Live Now</option>
@@ -488,292 +457,116 @@ const AdminLiveClassesPage = () => {
                         Schedule your first live session now
                     </button>
                 </div>
-            ) : viewMode === 'table' ? (
-                <>
-                    {/* Mobile / Small Screen Card View */}
-                    <div className="md:hidden space-y-3">
-                        {filteredList.map(item => (
-                            <div key={item.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-                                <div className="flex items-start gap-3">
-                                    {item.thumbnailUrl ? (
-                                        <img src={item.thumbnailUrl} alt={item.title} className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0" />
-                                    ) : (
-                                        <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                                            <Radio size={18} />
-                                        </div>
-                                    )}
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <h3 className="font-extrabold text-slate-900 text-sm leading-snug break-words">
-                                                {item.title || 'Untitled Live Class'}
-                                            </h3>
+            ) : (
+                <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="border-b border-slate-100 bg-slate-50/60 text-slate-500 uppercase text-xs font-black tracking-wider">
+                                    <th className="py-4 px-6">Class Information</th>
+                                    <th className="py-4 px-6">Exam & Subject</th>
+                                    <th className="py-4 px-6">Schedule Time</th>
+                                    <th className="py-4 px-6">Status</th>
+                                    <th className="py-4 px-6 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 text-sm">
+                                {filteredList.map(item => (
+                                    <tr key={item.id} className="hover:bg-slate-50/50 transition-colors">
+                                        <td className="py-4 px-6">
+                                            <div className="flex items-center gap-3">
+                                                {item.thumbnailUrl ? (
+                                                    <img src={item.thumbnailUrl} alt={item.title} className="w-14 h-12 rounded-xl object-cover border border-slate-200" />
+                                                ) : (
+                                                    <div className="w-14 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
+                                                        <Radio size={20} />
+                                                    </div>
+                                                )}
+                                                <div>
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <h3 className="font-extrabold text-slate-900 leading-snug line-clamp-1">{item.title}</h3>
+                                                        {item.batchName && (
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
+                                                                <Layers size={10} /> {item.batchName}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <p className="text-xs text-slate-500 font-medium line-clamp-1">Educator: {item.educatorName}</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="py-4 px-6">
+                                            <div className="space-y-0.5">
+                                                <span className="inline-block bg-blue-50 text-blue-700 text-xs font-black px-2.5 py-0.5 rounded-md">
+                                                    {item.examCategory}
+                                                </span>
+                                                <p className="text-xs text-slate-500 font-semibold">{item.subject}</p>
+                                            </div>
+                                        </td>
+                                        <td className="py-4 px-6">
+                                            <div className="space-y-0.5 text-xs">
+                                                <p className="font-bold text-slate-800">
+                                                    {item.scheduledStartTime ? new Date(item.scheduledStartTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Flexible'}
+                                                </p>
+                                                <p className="text-slate-500 font-medium">{item.durationMinutes} Mins Duration</p>
+                                            </div>
+                                        </td>
+                                        <td className="py-4 px-6">
                                             <button
                                                 onClick={() => handleToggleStatus(item)}
-                                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase shrink-0 flex items-center gap-1 ${
+                                                className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase transition-all flex items-center gap-1.5 ${
                                                     item.status === 'live'
-                                                        ? 'bg-rose-100 text-rose-700 animate-pulse'
+                                                        ? 'bg-rose-100 text-rose-700 hover:bg-rose-200 animate-pulse'
                                                         : item.status === 'upcoming'
-                                                        ? 'bg-amber-100 text-amber-700'
+                                                        ? 'bg-amber-100 text-amber-700 hover:bg-amber-200'
                                                         : 'bg-slate-100 text-slate-600'
                                                 }`}
                                             >
-                                                {item.status === 'live' && <span className="w-1.5 h-1.5 rounded-full bg-rose-600"></span>}
-                                                <span>{item.status === 'live' ? 'LIVE' : item.status}</span>
+                                                {item.status === 'live' && <span className="w-2 h-2 rounded-full bg-rose-600"></span>}
+                                                <span>{item.status === 'live' ? 'LIVE NOW' : item.status}</span>
                                             </button>
-                                        </div>
-                                        <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
-                                            Educator: {item.educatorName || 'TBA'}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                    {item.batchName && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 max-w-full truncate">
-                                            <Layers size={10} className="shrink-0" />
-                                            <span className="truncate">{item.batchName}</span>
-                                        </span>
-                                    )}
-                                    {item.examCategory && (
-                                        <span className="inline-block bg-blue-50 text-blue-700 text-[11px] font-bold px-2 py-0.5 rounded-md">
-                                            {item.examCategory}
-                                        </span>
-                                    )}
-                                    {item.recordingUrl && (
-                                        <span className="inline-block bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black px-2 py-0.5 rounded-md uppercase">
-                                            Replay Linked
-                                        </span>
-                                    )}
-                                </div>
-
-                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-2 border-t border-slate-100">
-                                    <span className="font-semibold">{item.subject || 'General'}</span>
-                                    <span className="font-bold text-slate-800">
-                                        {item.scheduledStartTime ? new Date(item.scheduledStartTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Flexible'}
-                                        {' · '}
-                                        {item.durationMinutes} Mins
-                                    </span>
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-2 pt-1">
-                                    <button
-                                        onClick={() => navigate(`/admin-dashboard/live-classes/${item.id}/host`)}
-                                        className="flex-1 min-w-[110px] px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-lg shadow-sm flex items-center justify-center gap-1.5"
-                                    >
-                                        <Video size={14} />
-                                        <span>{item.status === 'live' ? 'Enter Room' : 'Host'}</span>
-                                    </button>
-                                    {item.status === 'upcoming' && (
-                                        <button
-                                            onClick={() => handleToggleStatus(item)}
-                                            className="px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-lg shadow-sm flex items-center gap-1"
-                                        >
-                                            <Radio size={14} />
-                                            <span>Go Live</span>
-                                        </button>
-                                    )}
-                                    <button
-                                        onClick={() => handleOpenEditModal(item)}
-                                        className="p-2 text-slate-600 bg-slate-100 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                                        title="Edit Live Class"
-                                    >
-                                        <Edit2 size={15} />
-                                    </button>
-                                    <button
-                                        onClick={() => handleDelete(item.id)}
-                                        className="p-2 text-slate-600 bg-slate-100 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                        title="Delete"
-                                    >
-                                        <Trash2 size={15} />
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Tablet & Desktop Table View */}
-                    <div className="hidden md:block bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[860px] text-left border-collapse">
-                                <thead>
-                                    <tr className="border-b border-slate-100 bg-slate-50/60 text-slate-500 uppercase text-xs font-black tracking-wider">
-                                        <th className="py-4 px-5">Class Information</th>
-                                        <th className="py-4 px-5">Exam & Subject</th>
-                                        <th className="py-4 px-5 whitespace-nowrap">Schedule Time</th>
-                                        <th className="py-4 px-5 whitespace-nowrap">Status</th>
-                                        <th className="py-4 px-5 text-right whitespace-nowrap">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100 text-sm">
-                                    {filteredList.map(item => (
-                                        <tr key={item.id} className="hover:bg-slate-50/50 transition-colors">
-                                            <td className="py-4 px-5 max-w-[320px]">
-                                                <div className="flex items-center gap-3 min-w-0">
-                                                    {item.thumbnailUrl ? (
-                                                        <img src={item.thumbnailUrl} alt={item.title} className="w-14 h-12 rounded-xl object-cover border border-slate-200 shrink-0" />
-                                                    ) : (
-                                                        <div className="w-14 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold shrink-0">
-                                                            <Radio size={20} />
-                                                        </div>
-                                                    )}
-                                                    <div className="min-w-0 flex-1">
-                                                        <h3 className="font-extrabold text-slate-900 leading-snug truncate">{item.title || 'Untitled Live Class'}</h3>
-                                                        {item.batchName && (
-                                                            <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 max-w-full">
-                                                                <Layers size={10} className="shrink-0" />
-                                                                <span className="truncate">{item.batchName}</span>
-                                                            </span>
-                                                        )}
-                                                        <p className="text-xs text-slate-500 font-medium truncate mt-0.5">Educator: {item.educatorName || 'TBA'}</p>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="py-4 px-5">
-                                                <div className="space-y-1">
-                                                    <div className="flex flex-wrap items-center gap-1.5">
-                                                        <span className="inline-block bg-blue-50 text-blue-700 text-xs font-black px-2.5 py-0.5 rounded-md whitespace-nowrap">
-                                                            {item.examCategory}
-                                                        </span>
-                                                        {item.recordingUrl && (
-                                                            <span className="inline-block bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black px-2 py-0.5 rounded-md uppercase whitespace-nowrap">
-                                                                Replay Linked
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <p className="text-xs text-slate-600 font-semibold">{item.subject}</p>
-                                                    {item.moduleName && (
-                                                        <p className="text-[11px] text-indigo-700 font-bold">Unit: {item.moduleName}</p>
-                                                    )}
-                                                </div>
-                                            </td>
-                                            <td className="py-4 px-5 whitespace-nowrap">
-                                                <div className="space-y-0.5 text-xs">
-                                                    <p className="font-bold text-slate-800">
-                                                        {item.scheduledStartTime ? new Date(item.scheduledStartTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Flexible'}
-                                                    </p>
-                                                    <p className="text-slate-500 font-medium">{item.durationMinutes} Mins Duration</p>
-                                                </div>
-                                            </td>
-                                            <td className="py-4 px-5 whitespace-nowrap">
+                                        </td>
+                                        <td className="py-4 px-6 text-right">
+                                            <div className="flex items-center justify-end gap-2">
                                                 <button
-                                                    onClick={() => handleToggleStatus(item)}
-                                                    className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase transition-all flex items-center gap-1.5 ${
-                                                        item.status === 'live'
-                                                            ? 'bg-rose-100 text-rose-700 hover:bg-rose-200 animate-pulse'
-                                                            : item.status === 'upcoming'
-                                                            ? 'bg-amber-100 text-amber-700 hover:bg-amber-200'
-                                                            : 'bg-slate-100 text-slate-600'
-                                                    }`}
+                                                    onClick={() => navigate(`/admin-dashboard/live-classes/${item.id}/host`)}
+                                                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-lg shadow-sm flex items-center gap-1 transition-all"
+                                                    title="Open Virtual Classroom as Host"
                                                 >
-                                                    {item.status === 'live' && <span className="w-2 h-2 rounded-full bg-rose-600"></span>}
-                                                    <span>{item.status === 'live' ? 'LIVE NOW' : item.status}</span>
+                                                    <Video size={14} />
+                                                    <span>{item.status === 'live' ? 'Enter Room' : 'Host'}</span>
                                                 </button>
-                                            </td>
-                                            <td className="py-4 px-5 text-right whitespace-nowrap">
-                                                <div className="flex items-center justify-end gap-2">
+                                                {item.status === 'upcoming' && (
                                                     <button
-                                                        onClick={() => navigate(`/admin-dashboard/live-classes/${item.id}/host`)}
-                                                        className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-lg shadow-sm flex items-center gap-1 transition-all"
-                                                        title="Open Virtual Classroom as Host"
+                                                        onClick={() => handleToggleStatus(item)}
+                                                        className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-lg shadow-sm flex items-center gap-1"
+                                                        title="Go Live Now"
                                                     >
-                                                        <Video size={14} />
-                                                        <span>{item.status === 'live' ? 'Enter Room' : 'Host'}</span>
+                                                        <Radio size={14} />
+                                                        <span>Go Live</span>
                                                     </button>
-                                                    {item.status === 'upcoming' && (
-                                                        <button
-                                                            onClick={() => handleToggleStatus(item)}
-                                                            className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-lg shadow-sm flex items-center gap-1"
-                                                            title="Go Live Now"
-                                                        >
-                                                            <Radio size={14} />
-                                                            <span>Go Live</span>
-                                                        </button>
-                                                    )}
-                                                    <button
-                                                        onClick={() => handleOpenEditModal(item)}
-                                                        className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                                                        title="Edit Live Class"
-                                                    >
-                                                        <Edit2 size={16} />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleDelete(item.id)}
-                                                        className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                                        title="Delete"
-                                                    >
-                                                        <Trash2 size={16} />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </>
-            ) : null}
-            {!isLoading && filteredList.length > 0 && viewMode === 'modules' && (
-                <div className="space-y-6">
-                    {Object.entries(
-                        filteredList.reduce<Record<string, LiveClass[]>>((acc, item) => {
-                            const key = `${item.batchName || 'Open / General'} — ${item.moduleName || item.subject || 'Unassigned Unit'}`;
-                            (acc[key] ||= []).push(item);
-                            return acc;
-                        }, {})
-                    ).map(([groupTitle, sessions]) => (
-                        <section key={groupTitle} className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5 sm:p-6 space-y-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                                <div className="flex items-center gap-2.5">
-                                    <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
-                                        <Layers size={18} />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-base font-black text-slate-900">{groupTitle}</h3>
-                                        <p className="text-xs text-slate-500 font-medium">
-                                            {sessions.length} session{sessions.length === 1 ? '' : 's'} • {sessions.filter(s => s.recordingUrl).length} with replay link
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                {sessions.map(item => (
-                                    <div key={item.id} className="rounded-2xl border border-slate-200 p-4 space-y-3 flex flex-col justify-between bg-slate-50/50">
-                                        <div className="space-y-1.5">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${item.status === 'live' ? 'bg-rose-100 text-rose-700' : item.status === 'upcoming' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                                                    {item.status}
-                                                </span>
-                                                <span className="text-[11px] font-bold text-slate-500">{item.durationMinutes}m</span>
+                                                )}
+                                                <button
+                                                    onClick={() => handleOpenEditModal(item)}
+                                                    className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                                    title="Edit Live Class"
+                                                >
+                                                    <Edit2 size={16} />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDelete(item.id)}
+                                                    className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                    title="Delete"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
                                             </div>
-                                            <h4 className="font-extrabold text-slate-900 text-sm line-clamp-2">{item.title}</h4>
-                                            <p className="text-xs text-slate-500 font-medium">{item.educatorName} • {item.subject}</p>
-                                            <p className={`text-[11px] font-bold ${item.recordingUrl ? 'text-emerald-700' : 'text-amber-700'}`}>
-                                                {item.recordingUrl ? '✓ Replay URL attached' : 'No replay URL yet'}
-                                            </p>
-                                        </div>
-                                        <div className="flex items-center gap-2 pt-2 border-t border-slate-200/80">
-                                            <button
-                                                type="button"
-                                                onClick={() => handleOpenEditModal(item)}
-                                                className="flex-1 py-2 px-3 bg-white border border-slate-200 hover:border-blue-400 text-slate-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                                            >
-                                                <Edit2 size={13} /> {item.recordingUrl ? 'Edit / Replay' : 'Attach Replay'}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDelete(item.id)}
-                                                className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl cursor-pointer"
-                                                title="Delete"
-                                            >
-                                                <Trash2 size={15} />
-                                            </button>
-                                        </div>
-                                    </div>
+                                        </td>
+                                    </tr>
                                 ))}
-                            </div>
-                        </section>
-                    ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             )}
 
@@ -927,45 +720,6 @@ const AdminLiveClassesPage = () => {
                                         </p>
                                     )}
                                 </div>
-                                <div className="space-y-1.5 sm:col-span-2">
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-xs font-black uppercase text-slate-600">Module / Unit (for structured replays)</span>
-                                        {batchModules.length > 0 && (
-                                            <button
-                                                type="button"
-                                                onClick={() => setIsCustomModule(p => !p)}
-                                                className="text-xs text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer"
-                                            >
-                                                {isCustomModule ? '← Choose batch module' : '+ Type custom unit'}
-                                            </button>
-                                        )}
-                                    </div>
-                                    {batchModules.length > 0 && !isCustomModule ? (
-                                        <select
-                                            value={formData.moduleName || ''}
-                                            onChange={event => {
-                                                const mod = batchModules.find(m => m.title === event.target.value);
-                                                setFormData(p => ({ ...p, moduleName: event.target.value, moduleId: mod?.id || '' }));
-                                            }}
-                                            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm cursor-pointer"
-                                        >
-                                            <option value="">Choose module or unit</option>
-                                            {batchModules.map(module => (
-                                                <option key={module.id} value={module.title}>
-                                                    {module.subject ? `${module.subject} — ${module.title}` : module.title}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    ) : (
-                                        <input
-                                            type="text"
-                                            placeholder="e.g. Unit 1: Kinematics, Module 2: Organic Chemistry"
-                                            value={formData.moduleName || ''}
-                                            onChange={event => setFormData(p => ({ ...p, moduleName: event.target.value, moduleId: '' }))}
-                                            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm"
-                                        />
-                                    )}
-                                </div>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1032,7 +786,7 @@ const AdminLiveClassesPage = () => {
                                     <label className="text-xs font-black uppercase text-slate-600">Initial Status</label>
                                     <select
                                         value={formData.status}
-                                        onChange={(e) => setFormData(p => ({ ...p, status: e.target.value as LiveClassFormData['status'] }))}
+                                        onChange={(e) => setFormData(p => ({ ...p, status: e.target.value as any }))}
                                         className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm cursor-pointer"
                                     >
                                         <option value="upcoming">Upcoming (Scheduled)</option>
@@ -1071,7 +825,7 @@ const AdminLiveClassesPage = () => {
                                 <label className="text-xs font-black uppercase text-slate-600">Virtual Classroom Engine / Provider *</label>
                                 <select
                                     value={formData.streamProvider}
-                                    onChange={(e) => setFormData(p => ({ ...p, streamProvider: e.target.value as LiveClassFormData['streamProvider'] }))}
+                                    onChange={(e) => setFormData(p => ({ ...p, streamProvider: e.target.value as any }))}
                                     className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
                                 >
                                     <option value="jitsi">✨ Enterprise Jitsi / 8x8 JaaS Virtual Classroom (Built-in Audio/Video, Screen Share & Moderation)</option>
@@ -1105,18 +859,6 @@ const AdminLiveClassesPage = () => {
                                     </p>
                                 </div>
                             )}
-
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-black uppercase text-slate-600">Past Live Class Replay / Recording URL (Optional)</label>
-                                <input
-                                    type="text"
-                                    placeholder="https://youtube.com/watch?v=... or Cloudinary/MP4 replay URL"
-                                    value={formData.recordingUrl || ''}
-                                    onChange={(e) => setFormData(p => ({ ...p, recordingUrl: e.target.value }))}
-                                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
-                                />
-                                <p className="text-xs text-slate-500 font-medium">Students see this replay grouped under the selected Batch & Module/Unit.</p>
-                            </div>
 
                             <div className="space-y-1.5">
                                 <label className="text-xs font-black uppercase text-slate-600">Thumbnail Image</label>

@@ -28,7 +28,7 @@ import { courseService } from '../../services/courseService';
 import { curriculumService } from '../../services/curriculumService';
 import { entitlementService } from '../../services/entitlementService';
 import { useExamList } from '../../hooks/useExamList';
-import { payForItem } from '../../services/paymentService';
+import { loadRazorpay } from '../../utils/razorpay';
 import type { Course, CourseEnrollment, CourseModule, Lesson } from '../../types/course.types';
 
 const StudentBatchesPage = () => {
@@ -224,28 +224,75 @@ const StudentBatchesPage = () => {
                 handleTabChange('my-batches');
             } else {
                 // Paid enrollment via Razorpay
-                const paid = await payForItem({
-                    itemType: 'course',
-                    itemId: course.id,
-                    description: `Batch: ${course.title}`,
-                    prefill: {
-                        name: profileData?.fullName || currentUser.displayName,
-                        email: profileData?.email || currentUser.email,
-                        contact: profileData?.mobile || profileData?.phone || currentUser.phoneNumber
-                    }
-                });
-                setEnrollingCourseId(null);
-                if (paid) {
-                    showToast(`🎉 Payment successful! You are now enrolled in "${course.title}".`, 'success');
-                    if (selectedCourseForModal?.id === course.id) {
-                        setSelectedCourseForModal(null);
-                    }
-                    handleTabChange('my-batches');
+                const res = await loadRazorpay();
+                if (!res) {
+                    showToast("Razorpay SDK failed to load. Please check your internet connection.", "error");
+                    setEnrollingCourseId(null);
+                    return;
                 }
+
+                const priceAmount = course.pricing?.amount || 0;
+                const options = {
+                    key: 'rzp_live_TAGGnZwDvZubIP',
+                    amount: priceAmount * 100, // in paise
+                    currency: 'INR',
+                    name: 'Examinant',
+                    description: `Batch: ${course.title}`,
+                    image: 'https://examinantt.web.app/logo192.png',
+                    handler: async function (response: any) {
+                        try {
+                            await entitlementService.createEnrollment(currentUser.uid, course, 'purchase', {
+                                paymentId: response.razorpay_payment_id,
+                                amountPaid: priceAmount
+                            });
+
+                            // Record in user's purchases collection
+                            const purchaseData = {
+                                seriesId: course.id,
+                                testId: course.id,
+                                type: 'course',
+                                courseId: course.id,
+                                seriesTitle: course.title,
+                                testTitle: course.title,
+                                category: course.examCategory || 'General',
+                                price: priceAmount,
+                                purchaseDate: serverTimestamp(),
+                                status: 'active',
+                                paymentId: response.razorpay_payment_id || 'online',
+                                paymentStatus: 'completed'
+                            };
+                            await addDoc(collection(db, 'users', currentUser.uid, 'purchases'), purchaseData);
+
+                            showToast(`🎉 Payment successful! You are now enrolled in "${course.title}".`, 'success');
+                            setEnrollingCourseId(null);
+                            if (selectedCourseForModal?.id === course.id) {
+                                setSelectedCourseForModal(null);
+                            }
+                            handleTabChange('my-batches');
+                        } catch (enrollErr) {
+                            console.error("Failed to complete enrollment after payment:", enrollErr);
+                            showToast("Payment received, but error activating batch. Please contact support.", "error");
+                            setEnrollingCourseId(null);
+                        }
+                    },
+                    prefill: {
+                        name: profileData?.fullName || currentUser.displayName || 'Student',
+                        email: profileData?.email || currentUser.email || 'student@example.com',
+                        contact: profileData?.mobile || profileData?.phone || currentUser.phoneNumber || ''
+                    },
+                    theme: { color: '#2563eb' },
+                    modal: {
+                        ondismiss: () => setEnrollingCourseId(null)
+                    }
+                };
+
+                const paymentObject = new (window as any).Razorpay(options);
+                paymentObject.open();
+                setEnrollingCourseId(null);
             }
         } catch (err) {
             console.error("Error during batch enrollment:", err);
-            showToast(err instanceof Error ? err.message : 'Failed to initiate enrollment. Please try again.', 'error');
+            showToast("Failed to initiate enrollment. Please try again.", "error");
             setEnrollingCourseId(null);
         }
     };
@@ -820,7 +867,7 @@ const StudentBatchesPage = () => {
                                                     </div>
                                                     <div className="min-w-0">
                                                         <span className="text-xs font-bold text-slate-200 truncate block">
-                                                            {batch.instructor?.name || 'Examinantt Expert Faculty'}
+                                                            {batch.instructor?.name || 'Examinant Expert Faculty'}
                                                         </span>
                                                         <span className="text-[10px] font-medium text-slate-400 truncate block">
                                                             {batch.instructor?.title || 'Senior Mentor'}
@@ -867,10 +914,11 @@ const StudentBatchesPage = () => {
                                                 </div>
 
                                                 <button
-                                                    onClick={() => navigate(`/batches/${batch.slug || batch.id}`)}
-                                                    className="min-w-[120px] rounded-xl border border-[#23458A] bg-[#10224A] px-5 py-3 text-sm font-black text-[#38BDF8] hover:bg-blue-600 hover:text-white transition-colors cursor-pointer"
+                                                    onClick={() => openCurriculumModal(batch)}
+                                                    className="text-xs font-bold text-[#38BDF8] hover:underline flex items-center gap-1 cursor-pointer"
                                                 >
-                                                    Details
+                                                    <FileText size={12} />
+                                                    <span>Syllabus</span>
                                                 </button>
                                             </div>
 

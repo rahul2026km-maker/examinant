@@ -33,22 +33,6 @@ export const progressService = {
         }
     },
 
-    /** Store the furthest video position reached without marking a lesson complete. */
-    recordWatchedSeconds: async (userId: string, courseId: string, lessonId: string, watchedSeconds: number): Promise<void> => {
-        const lessonProgressRef = doc(db, 'users', userId, 'courseProgress', courseId, 'lessons', lessonId);
-        const existingSnap = await getDoc(lessonProgressRef);
-        const previous = Number(existingSnap.data()?.watchedSeconds || 0);
-        await setDoc(lessonProgressRef, {
-            userId,
-            courseId,
-            lessonId,
-            watchedSeconds: Math.max(previous, Math.floor(watchedSeconds)),
-            completed: existingSnap.data()?.completed === true,
-            lastAccessedAt: serverTimestamp(),
-            ...(existingSnap.exists() ? {} : { firstAccessedAt: serverTimestamp() })
-        }, { merge: true });
-    },
-
     /**
      * Mark a lesson as completed / update progress
      */
@@ -70,7 +54,7 @@ export const progressService = {
                 courseId,
                 lessonId,
                 completed,
-                watchedSeconds: Math.max(Number(existingSnap.data()?.watchedSeconds || 0), watchedSeconds || 0),
+                watchedSeconds: watchedSeconds || 0,
                 lastAccessedAt: serverTimestamp(),
                 firstAccessedAt: existingSnap.exists() ? (existingSnap.data().firstAccessedAt || serverTimestamp()) : serverTimestamp(),
                 completedAt: completed ? serverTimestamp() : (existingSnap.data()?.completedAt || null)

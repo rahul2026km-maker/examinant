@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Users, MessageSquare, Bookmark, Plus,
@@ -13,7 +12,6 @@ import { courseService } from '../../services/courseService';
 import { batchContentService } from '../../services/batchContentService';
 import { batchCommunityService, type BatchCommunity } from '../../services/batchCommunityService';
 import type { Course } from '../../types/course.types';
-import AppCommunityChat from '../../components/student/AppCommunityChat';
 import {
     communityService,
     type CommunityPost,
@@ -22,10 +20,7 @@ import {
     DEFAULT_LEADERBOARD
 } from '../../services/communityService';
 
-const APP_CHAT = 'app-chat';
-
 export default function StudentCommunityPage() {
-    const [searchParams] = useSearchParams();
     const authContext = useAuth();
     const currentUser = authContext?.currentUser;
     const currentUserId = currentUser?.uid || 'guest-user';
@@ -37,8 +32,6 @@ export default function StudentCommunityPage() {
     const [batches, setBatches] = useState<Course[]>([]);
     /** Empty for the general community */
     const [batchId, setBatchId] = useState('');
-    /** The chat shared with the mobile app */
-    const [isAppChat, setIsAppChat] = useState(searchParams.get('view') === 'chat');
     const [community, setCommunity] = useState<BatchCommunity | null>(null);
 
     const memberStatus = community?.memberStatus[currentUserId];
@@ -310,12 +303,12 @@ export default function StudentCommunityPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#070D1E] text-slate-100 -mx-3 sm:-mx-6 -mt-3 sm:-mt-4 -mb-10 p-3 sm:p-6 md:p-8 space-y-6 sm:space-y-8 font-sans selection:bg-orange-500 selection:text-white">
+        <div className="min-h-screen bg-[#070D1E] text-slate-100 -m-4 sm:-m-8 p-4 sm:p-8 space-y-8 font-sans selection:bg-orange-500 selection:text-white">
 
             {/* ========================================================================= */}
             {/* HERO & DYNAMIC COMMUNITY STATS BANNER                                     */}
             {/* ========================================================================= */}
-            <div className="relative bg-gradient-to-br from-[#0B152B] via-[#0D1B3A] to-[#070D1E] border border-[#17274B] rounded-2xl sm:rounded-[32px] p-4 sm:p-6 md:p-8 shadow-2xl overflow-hidden">
+            <div className="relative bg-gradient-to-br from-[#0B152B] via-[#0D1B3A] to-[#070D1E] border border-[#17274B] rounded-[32px] p-6 sm:p-8 shadow-2xl overflow-hidden">
                 <div className="absolute -top-24 -right-24 w-96 h-96 bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute top-1/2 left-1/3 w-72 h-72 bg-orange-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -332,6 +325,18 @@ export default function StudentCommunityPage() {
                             Connect with active aspirants preparing for <span className="text-orange-400 font-semibold">{selectedExam}</span>.
                             Ask questions, share shortcuts, join live study rooms, and get verified mentor answers.
                         </p>
+                    </div>
+
+                    {/* Community Actions */}
+                    <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                        <button
+                            onClick={() => setIsCreateModalOpen(true)}
+                            disabled={!canPost}
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-sm px-6 py-3.5 rounded-2xl shadow-xl shadow-orange-500/20 active:scale-95 transition-all"
+                        >
+                            <Plus size={18} />
+                            <span>Ask Doubt / Post</span>
+                        </button>
                     </div>
                 </div>
 
@@ -384,36 +389,20 @@ export default function StudentCommunityPage() {
             {/* ========================================================================= */}
             {/* COMMUNITY PICKER                                                          */}
             {/* ========================================================================= */}
-            {currentUser && (
+            {batches.length > 0 && (
                 <div className="space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                        <label className="block flex-1">
-                            <span className="block text-sm font-bold text-slate-300 mb-2">Community</span>
-                            <select
-                                value={isAppChat ? APP_CHAT : batchId}
-                                onChange={(e) => {
-                                    setIsAppChat(e.target.value === APP_CHAT);
-                                    if (e.target.value !== APP_CHAT) setBatchId(e.target.value);
-                                }}
-                                className="w-full sm:max-w-lg px-4 py-3 bg-[#0B152B] border border-[#17274B] rounded-xl text-sm font-bold text-white"
-                            >
-                                {batches.map(b => <option key={b.id} value={b.id}>{b.title} Community</option>)}
-                                <option value="">General Community</option>
-                                <option value={APP_CHAT}>Student Chat (Website + App)</option>
-                            </select>
-                        </label>
-
-                        {!isAppChat && canPost && (
-                            <button
-                                onClick={() => setIsCreateModalOpen(true)}
-                                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-sm px-6 py-3 rounded-xl shadow-lg shadow-orange-500/20 active:scale-95 transition-all cursor-pointer shrink-0"
-                            >
-                                <Plus size={18} />
-                                <span>Ask Doubt / Post</span>
-                            </button>
-                        )}
-                    </div>
-                    {memberStatus && !isAppChat && (
+                    <label className="block">
+                        <span className="block text-sm font-bold text-slate-300 mb-2">Community</span>
+                        <select
+                            value={batchId}
+                            onChange={(e) => setBatchId(e.target.value)}
+                            className="w-full sm:max-w-lg px-4 py-3 bg-[#0B152B] border border-[#17274B] rounded-xl text-sm font-bold text-white"
+                        >
+                            {batches.map(b => <option key={b.id} value={b.id}>{b.title} Community</option>)}
+                            <option value="">General Community</option>
+                        </select>
+                    </label>
+                    {memberStatus && (
                         <p role="status" className="text-sm font-medium text-amber-300">
                             {memberStatus === 'removed'
                                 ? 'You no longer have access to this batch community. Contact support if this is a mistake.'
@@ -426,9 +415,6 @@ export default function StudentCommunityPage() {
             {/* ========================================================================= */}
             {/* MAIN TWO-COLUMN LAYOUT (FEED + SIDEBAR WIDGETS)                          */}
             {/* ========================================================================= */}
-            {isAppChat ? (
-                <AppCommunityChat userId={currentUserId} userName={currentUserName} userTag={`${selectedExam} Aspirant`} batchName={batches.find(batch => batch.id === batchId)?.title} batchId={batchId || undefined} />
-            ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
                 {/* LEFT & CENTER: FEED & CONTROLS (8 Cols) */}
@@ -445,7 +431,7 @@ export default function StudentCommunityPage() {
                             ].map(tab => (
                                 <button
                                     key={tab.id}
-                                    onClick={() => setSelectedChannel(tab.id as 'all' | 'doubts' | 'strategy' | 'discussions')}
+                                    onClick={() => setSelectedChannel(tab.id as any)}
                                     className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                                         selectedChannel === tab.id
                                             ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
@@ -926,7 +912,6 @@ export default function StudentCommunityPage() {
                 </div>
 
             </div>
-            )}
 
             {/* ========================================================================= */}
             {/* ASK DOUBT / CREATE POST MODAL                                             */}
@@ -961,7 +946,7 @@ export default function StudentCommunityPage() {
                                         </label>
                                         <select
                                             value={newPostChannel}
-                                            onChange={(e) => setNewPostChannel(e.target.value as 'doubts' | 'strategy' | 'discussions')}
+                                            onChange={(e) => setNewPostChannel(e.target.value as any)}
                                             className="w-full bg-[#070D1E] border border-[#17274B] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
                                         >
                                             <option value="doubts">Doubt / Question</option>

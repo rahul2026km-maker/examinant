@@ -25,13 +25,10 @@ import {
     Radio,
     ChevronDown,
     FolderArchive,
-    GraduationCap,
-    Headphones,
-    ShoppingBag
+    GraduationCap
 } from 'lucide-react';
-import { collection, onSnapshot } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
-import { auth, db } from '../firebase';
+import { auth } from '../firebase';
 import logo from '../assets/logo.png';
 import { examService, DEFAULT_EXAMS } from '../services/examService';
 
@@ -43,17 +40,6 @@ interface DashboardLayoutProps {
 const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [examsList, setExamsList] = useState<string[]>(DEFAULT_EXAMS);
-    const [noticesCount, setNoticesCount] = useState<number>(0);
-
-    useEffect(() => {
-        if (role !== 'student') return;
-        const unsub = onSnapshot(
-            collection(db, 'notices'),
-            (snap) => setNoticesCount(snap.size),
-            () => setNoticesCount(0)
-        );
-        return () => unsub();
-    }, [role]);
     const authContext = useAuth();
     const currentUser = authContext?.currentUser;
     const profileData = authContext?.profileData;
@@ -63,20 +49,21 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
     const location = useLocation();
 
     useEffect(() => {
-        if (role !== 'student') return;
-        const unsubscribe = examService.subscribe((records) => {
-            const names = records.map(r => r.name);
-            const activeList = names.length > 0 ? names : DEFAULT_EXAMS;
-            setExamsList(activeList);
-            const current = localStorage.getItem('selectedTargetExam') || 'SSC';
-            if (!activeList.includes(current)) {
-                const fallback = activeList[0] || 'SSC';
-                setSelectedExam(fallback);
-            }
-        });
-        return unsubscribe;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [role]);
+        if (role === 'student') {
+            const unsubscribe = examService.subscribe((records) => {
+                const names = records.map(r => r.name);
+                setExamsList(names.length > 0 ? names : DEFAULT_EXAMS);
+                
+                // If current selected exam is not in list, set to first available
+                const activeList = names.length > 0 ? names : DEFAULT_EXAMS;
+                if (!activeList.includes(selectedExam)) {
+                    const fallback = activeList[0] || 'SSC';
+                    setSelectedExam(fallback);
+                }
+            });
+            return unsubscribe;
+        }
+    }, [role, selectedExam, setSelectedExam]);
 
     const handleExamChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const val = e.target.value;
@@ -93,27 +80,15 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
         }
     };
 
-    // Sidebar sections matching the Examinantt Student App panel (only real, live routes)
+    // Sidebar sections matching the reference image for Student role
     const studentSections = [
         {
-            title: 'Explore & Learn',
+            title: 'Dashboard',
             links: [
-                { icon: <Home size={18} className="text-sky-400" />, label: 'Home', path: '/dashboard' },
-                { icon: <GraduationCap size={18} className="text-emerald-400" />, label: 'Batches & Courses', path: '/dashboard/batches' },
-                { icon: <ListChecks size={18} className="text-amber-400" />, label: 'Test Series', path: '/dashboard/market' },
-                { icon: <BookOpen size={18} className="text-purple-400" />, label: 'Study Resources', path: '/dashboard/resources' },
-                { icon: <Users size={18} className="text-cyan-400" />, label: 'Student Community', path: '/dashboard/community' },
-            ]
-        },
-        {
-            title: 'My Learning',
-            links: [
-                { icon: <ShoppingBag size={18} className="text-sky-400" />, label: 'My Purchases', path: '/dashboard/my-resources' },
-                { icon: <FileText size={18} className="text-teal-400" />, label: 'PYQs (Previous Papers)', path: '/dashboard/pyqs' },
-                { icon: <Video size={18} className="text-indigo-400" />, label: 'Video Classroom', path: '/dashboard/courses' },
-                {
-                    icon: <TrendingUp size={18} className="text-blue-400" />,
-                    label: 'Analytics',
+                { icon: <Home size={18} />, label: 'Dashboard', path: '/dashboard' },
+                { 
+                    icon: <TrendingUp size={18} />, 
+                    label: 'Analytics', 
                     path: '/dashboard/analytics',
                     subLinks: [
                         { label: 'Performance Overview', tab: 'overall' },
@@ -125,17 +100,33 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                         { label: 'Comparative Analysis', tab: 'compare' }
                     ]
                 },
-                {
-                    icon: <Bell size={18} className="text-amber-400" />,
-                    label: noticesCount > 0 ? `Notifications (${noticesCount})` : 'Notifications & Alerts',
-                    path: '/dashboard/notices'
-                },
             ]
         },
         {
-            title: 'Support',
+            title: 'Learning',
             links: [
-                { icon: <Headphones size={18} className="text-sky-400" />, label: 'Help & Support', path: '/contact' },
+                { icon: <Video size={18} />, label: 'Video Classroom', path: '/dashboard/courses' },
+                { icon: <GraduationCap size={18} />, label: 'Batches', path: '/dashboard/batches' },
+                { icon: <ListChecks size={18} />, label: 'Test Series', path: '/dashboard/market' },
+                { icon: <FolderArchive size={18} />, label: 'My Resources', path: '/dashboard/my-resources' },
+                { 
+                    icon: <BookOpen size={18} />, 
+                    label: 'Books & PYQs', 
+                    path: '/dashboard/resources',
+                    subLinks: [
+                        { label: 'Books & eBooks', path: '/dashboard/resources' },
+                        { label: 'PYQ Papers', path: '/dashboard/pyqs' }
+                    ]
+                },
+                { icon: <Users size={18} />, label: 'Student Community', path: '/dashboard/community' },
+            ]
+        },
+        {
+            title: 'Personal',
+            links: [
+                { icon: <Bookmark size={18} />, label: 'Bookmarks', path: '/dashboard/bookmarks' },
+                { icon: <Gift size={18} />, label: 'Rewards', path: '/dashboard/rewards' },
+                { icon: <Bell size={18} />, label: 'Notices & Updates', path: '/dashboard/notices' },
             ]
         }
     ];
@@ -155,6 +146,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                 { icon: <ListChecks size={18} />, label: 'Test Series', path: '/admin-dashboard/test-series' },
                 { icon: <BookMarked size={18} />, label: 'Question Bank', path: '/admin-dashboard/question-bank' },
                 { icon: <FolderTree size={18} />, label: 'Chapters', path: '/admin-dashboard/chapters' },
+                { icon: <FileText size={18} />, label: 'Manage PYQs', path: '/admin-dashboard/pyqs' },
                 { icon: <Award size={18} />, label: 'Subjects', path: '/admin-dashboard/subjects' },
                 { icon: <Award size={18} />, label: 'Exams', path: '/admin-dashboard/exams' },
                 { icon: <BookOpen size={18} />, label: 'Resources', path: '/admin-dashboard/resources' },
@@ -166,8 +158,6 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
             links: [
                 { icon: <Users size={18} />, label: 'Students', path: '/admin-dashboard/students' },
                 { icon: <Users size={18} />, label: 'Community', path: '/admin-dashboard/community' },
-                { icon: <Users size={18} />, label: 'Team', path: '/admin-dashboard/team' },
-                { icon: <Bell size={18} />, label: 'Notices', path: '/admin-dashboard/notices' },
                 { icon: <CreditCard size={18} />, label: 'Payments', path: '/admin-dashboard/payments' },
                 { icon: <Mail size={18} />, label: 'Inquiries', path: '/admin-dashboard/inquiries' },
                 { icon: <Settings size={18} />, label: 'Settings', path: '/admin-dashboard/settings' },
@@ -205,13 +195,13 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
             >
                 {/* Header / Logo */}
                 <Link to="/" className="px-6 pt-6 pb-6 flex items-center gap-3 hover:opacity-80 transition-opacity block w-max">
-                    <img src={logo} alt="Logo" className="w-10 h-10 rounded-full object-cover scale-105 shadow-sm shrink-0" />
+                    <img src={logo} alt="Logo" className="w-10 h-10 rounded-xl object-contain shadow-sm shrink-0" />
                     <div className="min-w-0">
                         <h2 className={`text-[20px] font-black tracking-tight leading-none ${role === 'student' ? 'text-white' : 'text-[#0B1E43]'}`}>
                             Examinantt
                         </h2>
                         <p className="text-[9px] font-black text-[#FF7A00] uppercase tracking-widest mt-1">
-                            A promise of trust
+                            ACE YOUR EXAMS
                         </p>
                     </div>
                 </Link>
@@ -225,7 +215,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                                 <select 
                                     value={selectedExam}
                                     onChange={handleExamChange}
-                                    className="w-full appearance-none text-xs font-black text-white bg-transparent outline-none cursor-pointer border-none py-0.5 focus:ring-0"
+                                    className="w-full text-xs font-black text-white bg-transparent outline-none cursor-pointer border-none py-0.5 focus:ring-0"
                                 >
                                     {examsList.map((examName) => (
                                         <option key={examName} value={examName} className="bg-[#0B152B] text-white">{examName}</option>
@@ -321,6 +311,25 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                     ))}
                 </nav>
 
+                {/* Sidebar Gold Card Upgrade section for student */}
+                {role === 'student' && (
+                    <div className="px-4 mb-4">
+                        <div className="p-4 bg-gradient-to-b from-[#10224A] to-[#0D1B3A] border border-[#23458A] rounded-2xl shadow-lg text-center relative overflow-hidden">
+                            <div className="absolute -right-4 -top-4 w-12 h-12 bg-[#FF7A00]/10 rounded-full blur-md"></div>
+                            <div className="inline-flex p-2.5 bg-orange-500/20 rounded-full text-[#FF7A00] mb-3 border border-orange-500/30">
+                                <Crown size={20} className="fill-[#FF7A00]/20" />
+                            </div>
+                            <h4 className="text-xs font-black text-white tracking-tight">Examinantt Gold</h4>
+                            <p className="text-[10px] text-blue-200 font-medium mt-1 leading-snug">
+                                Unlock All Tests & Premium Features
+                            </p>
+                            <button className="w-full mt-3 py-2 bg-gradient-to-r from-[#FF7A00] to-[#FF9E3D] hover:opacity-95 text-white font-bold text-[11px] uppercase tracking-wider rounded-xl shadow-md transition-all duration-300">
+                                Upgrade Now
+                            </button>
+                        </div>
+                    </div>
+                )}
+
                 {/* Sidebar Footer Logout */}
                 <div className={`p-4 ${role === 'student' ? 'border-t border-[#17274B]' : 'border-t border-slate-100'}`}>
                     <button
@@ -375,7 +384,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                                 <select 
                                     value={selectedExam}
                                     onChange={handleExamChange}
-                                    className="appearance-none text-[10px] sm:text-xs font-black text-white bg-transparent outline-none cursor-pointer border-none py-0.5 pr-1 focus:ring-0 max-w-[105px] sm:max-w-none truncate"
+                                    className="text-[10px] sm:text-xs font-black text-white bg-transparent outline-none cursor-pointer border-none py-0.5 pr-0.5 focus:ring-0 max-w-[105px] sm:max-w-none truncate"
                                 >
                                     {examsList.map((examName) => (
                                         <option key={examName} value={examName} className="bg-[#0B152B] text-white">{examName}</option>
@@ -402,7 +411,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                         )}
 
                         {/* Notification Button */}
-                        <button aria-label="Notifications" className={`relative p-2 sm:p-2.5 rounded-xl shadow-sm transition-all shrink-0 ${
+                        <button aria-label="Notifications" className={`relative p-2.5 rounded-xl shadow-sm transition-all ${
                             role === 'student'
                                 ? 'bg-[#070D1E] border border-[#17274B] text-slate-300 hover:text-white hover:border-blue-500/40'
                                 : 'bg-white border border-slate-100 text-slate-500 hover:bg-slate-50'
@@ -434,7 +443,7 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                 </header>
 
                 {/* Page Content */}
-                <main className={`flex-1 overflow-x-hidden ${role === 'student' ? 'px-3 sm:px-6 pt-3 sm:pt-4 pb-24 md:pb-10' : 'px-3 sm:px-4 md:px-6 lg:px-8 pt-2 pb-10'}`}>
+                <main className={`flex-1 pb-10 overflow-x-hidden ${role === 'student' ? 'px-6' : 'px-4 md:px-6 lg:px-8 pt-2'}`}>
                     <motion.div
                         initial={{ opacity: 0, y: 5 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -443,41 +452,6 @@ const DashboardLayout = ({ children, role }: DashboardLayoutProps) => {
                         {children}
                     </motion.div>
                 </main>
-
-                {/* Mobile Bottom Navigation Bar (matches Student App) */}
-                {role === 'student' && (
-                    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#081024]/95 backdrop-blur-md border-t border-[#17274B] px-1 py-1.5 grid grid-cols-5 print:hidden">
-                        {[
-                            { icon: Home, label: 'Home', path: '/dashboard', exact: true },
-                            { icon: GraduationCap, label: 'Batches', path: '/dashboard/batches', exact: false },
-                            { icon: ListChecks, label: 'Tests', path: '/dashboard/market', exact: false },
-                            { icon: BookOpen, label: 'Resources', path: '/dashboard/resources', exact: false },
-                            { icon: Bell, label: 'Alerts', path: '/dashboard/notices', exact: false },
-                        ].map((tab) => {
-                            const Icon = tab.icon;
-                            return (
-                                <NavLink
-                                    key={tab.path}
-                                    to={tab.path}
-                                    end={tab.exact}
-                                    className={({ isActive }) =>
-                                        `relative flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[10px] font-bold transition-colors ${
-                                            isActive ? 'text-orange-400' : 'text-slate-400 hover:text-slate-200'
-                                        }`
-                                    }
-                                >
-                                    <Icon size={18} />
-                                    <span>{tab.label}</span>
-                                    {tab.path === '/dashboard/notices' && noticesCount > 0 && (
-                                        <span className="absolute top-0.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-orange-500 text-white text-[9px] font-black flex items-center justify-center">
-                                            {noticesCount}
-                                        </span>
-                                    )}
-                                </NavLink>
-                            );
-                        })}
-                    </nav>
-                )}
             </div>
         </div>
     );

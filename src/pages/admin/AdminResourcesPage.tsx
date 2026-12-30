@@ -317,7 +317,7 @@ const AdminResourcesPage: React.FC = () => {
 
                 {/* Table */}
                 <div className="overflow-x-auto">
-                    <table className="w-full min-w-[760px] text-left">
+                    <table className="w-full text-left">
                         <thead className="bg-slate-50/70 text-slate-500 text-xs font-bold uppercase tracking-wider border-b border-slate-100">
                             <tr>
                                 <th className="px-6 py-4">Title</th>

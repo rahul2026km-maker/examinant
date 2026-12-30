@@ -115,7 +115,7 @@ const PYQDetailsPage = () => {
         <div className="min-h-screen flex flex-col bg-[#070D1E] text-slate-100">
             <Navbar />
 
-            <main className="flex-grow pt-8 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+            <main className="flex-grow pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
                 <button
                     onClick={() => navigate(-1)}
                     className="flex items-center gap-2 text-slate-400 hover:text-white mb-8 transition-colors group cursor-pointer"
