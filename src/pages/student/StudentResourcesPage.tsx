@@ -4,8 +4,7 @@ import { Search, FileText, ExternalLink, Loader2, BookOpen, Lock, Sparkles, Chev
 import { db } from '../../firebase';
 import { collection, onSnapshot, query } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
-import { loadRazorpay } from '../../utils/razorpay';
-import { marketplaceService } from '../../services/marketplaceService';
+import { payForItem } from '../../services/paymentService';
 import { batchContentService } from '../../services/batchContentService';
 import { resourcePackageService } from '../../services/resourcePackageService';
 import { RESOURCE_CATEGORY_LABELS } from '../../types/resource.types';
@@ -73,43 +72,15 @@ const StudentResourcesPage = () => {
         if (!currentUser) return;
         setBuyingId(resource.id);
         try {
-            const res = await loadRazorpay();
-            if (!res) {
-                alert('Razorpay SDK failed to load.');
-                setBuyingId(null);
-                return;
-            }
-
-            const options = {
-                key: 'rzp_live_TAGGnZwDvZubIP',
-                amount: (resource.price || 0) * 100,
-                currency: 'INR',
-                name: 'Examinant',
+            await payForItem({
+                itemType: 'resource',
+                itemId: resource.id,
                 description: `Unlock ${resource.title}`,
-                image: 'https://examinantt.web.app/logo192.png',
-                handler: async function (response: any) {
-                    try {
-                        await marketplaceService.enrollInItem(currentUser.uid, {
-                            id: resource.id,
-                            title: resource.title,
-                            price: resource.price || 0,
-                            type: 'resource'
-                        }, response.razorpay_payment_id);
-                    } catch (err) {
-                        console.error("Enrollment error:", err);
-                    }
-                },
-                prefill: {
-                    name: currentUser.displayName || 'Student',
-                    email: currentUser.email || '',
-                },
-                theme: { color: '#2563eb' }
-            };
-
-            const paymentObject = new (window as any).Razorpay(options);
-            paymentObject.open();
+                prefill: { name: currentUser.displayName, email: currentUser.email }
+            });
         } catch (error) {
             console.error("Payment failed:", error);
+            alert(error instanceof Error ? error.message : 'Payment failed. Please try again.');
         } finally {
             setBuyingId(null);
         }

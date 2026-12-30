@@ -38,7 +38,7 @@ const CertificateVerificationPage = () => {
                     <div className="bg-[#0B152B] p-8 rounded-3xl border border-[#17254E] text-center max-w-md space-y-4 shadow-xl">
                         <Award size={48} className="text-slate-500 mx-auto" />
                         <h2 className="text-xl font-black text-white">Certificate Not Found</h2>
-                        <p className="text-slate-400 text-xs font-medium">The certificate ID specified could not be verified in Examinant records.</p>
+                        <p className="text-slate-400 text-xs font-medium">The certificate ID specified could not be verified in Examinantt records.</p>
                         <button onClick={() => navigate('/')} className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl cursor-pointer transition-colors shadow-lg shadow-blue-600/20">Back to Home</button>
                     </div>
                 ) : (
@@ -52,7 +52,7 @@ const CertificateVerificationPage = () => {
                         {/* Certificate Header */}
                         <div className="space-y-2">
                             <Award size={64} className="text-amber-400 mx-auto" />
-                            <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">Examinant Certificate</h1>
+                            <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">Examinantt Certificate</h1>
                             <p className="text-slate-400 font-mono text-xs">ID: {certificate.id}</p>
                         </div>
 

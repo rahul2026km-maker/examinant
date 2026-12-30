@@ -9,6 +9,7 @@ export interface TestSeries {
     pricing: {
         type: 'free' | 'paid';
         amount?: number;
+        originalAmount?: number;
         currency?: string;
     };
     description: string;
@@ -137,6 +138,7 @@ export interface TestSeriesFormData {
     pricing: {
         type: 'free' | 'paid';
         amount?: number;
+        originalAmount?: number;
     };
     description: string;
     status: 'draft' | 'published' | 'archived';

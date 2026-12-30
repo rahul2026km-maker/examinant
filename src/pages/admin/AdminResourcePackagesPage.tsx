@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { collection, onSnapshot } from 'firebase/firestore';
-import { ArrowLeft, ChevronDown, Edit3, FolderArchive, Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
+import { addDoc, collection, getDocs, onSnapshot, query, serverTimestamp } from 'firebase/firestore';
+import { ArrowLeft, ChevronDown, Edit3, FileText, FolderArchive, Loader2, PenTool, Plus, Trash2, Upload, X } from 'lucide-react';
 import { db } from '../../firebase';
 import { useExamList } from '../../hooks/useExamList';
 import { resourcePackageService } from '../../services/resourcePackageService';
@@ -12,17 +12,103 @@ import { uploadToCloudinary } from '../../utils/cloudinary';
 const inputClass = 'w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 text-sm';
 const labelClass = 'block text-xs font-black uppercase text-slate-600 mb-1.5';
 
+interface DropdownOption {
+    id: string;
+    label: string;
+    badge?: string;
+}
+
+const CompactDropdown: React.FC<{
+    placeholder: string;
+    options: DropdownOption[];
+    onSelect: (id: string) => void;
+    buttonClassName?: string;
+}> = ({ placeholder, options, onSelect, buttonClassName }) => {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <div className="relative w-full min-w-0">
+            <button
+                type="button"
+                onClick={() => setOpen((o) => !o)}
+                className={
+                    buttonClassName ||
+                    'w-full flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 text-left'
+                }
+            >
+                <span className="truncate">{placeholder}</span>
+                <ChevronDown size={14} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+            </button>
+            {open && (
+                <>
+                    <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
+                    <div className="absolute left-0 right-0 mt-1.5 z-30 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl divide-y divide-slate-100">
+                        {options.length === 0 ? (
+                            <p className="px-3 py-3 text-xs text-slate-400 text-center">No items available</p>
+                        ) : (
+                            options.map((opt) => (
+                                <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => {
+                                        onSelect(opt.id);
+                                        setOpen(false);
+                                    }}
+                                    className="w-full px-3 py-2.5 text-left hover:bg-blue-50 transition-colors flex items-center justify-between gap-2"
+                                >
+                                    <span className="text-xs font-semibold text-slate-800 leading-snug break-words min-w-0 flex-1">
+                                        {opt.label}
+                                    </span>
+                                    {opt.badge && (
+                                        <span className="shrink-0 text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                            {opt.badge}
+                                        </span>
+                                    )}
+                                </button>
+                            ))
+                        )}
+                    </div>
+                </>
+            )}
+        </div>
+    );
+};
+
 const AdminResourcePackagesPage: React.FC = () => {
     const navigate = useNavigate();
     const exams = useExamList();
     const [packages, setPackages] = useState<ResourcePackage[] | null>(null);
     const [loadFailed, setLoadFailed] = useState(false);
     const [resources, setResources] = useState<StudyResource[]>([]);
+    const [pyqs, setPyqs] = useState<{ id: string; title: string; category?: string; year?: string; type?: 'pdf' | 'test'; fileUrl?: string; testId?: string }[]>([]);
     const [openId, setOpenId] = useState<string | null>(null);
     const [form, setForm] = useState<ResourcePackageInput | null>(null);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
+
+    // Inline PYQ / Interactive Test Creation Modal State
+    const [pyqTargetPkg, setPyqTargetPkg] = useState<ResourcePackage | null>(null);
+    const [testSeriesOptions, setTestSeriesOptions] = useState<{ id: string; title: string }[]>([]);
+    const [isUploadingPyqFile, setIsUploadingPyqFile] = useState(false);
+    const [isSavingPyq, setIsSavingPyq] = useState(false);
+    const [pyqForm, setPyqForm] = useState<{
+        title: string;
+        category: string;
+        year: string;
+        type: 'pdf' | 'test';
+        fileUrl: string;
+        testId: string;
+        description: string;
+    }>({
+        title: '',
+        category: '',
+        year: new Date().getFullYear().toString(),
+        type: 'pdf',
+        fileUrl: '',
+        testId: '',
+        description: ''
+    });
 
     useEffect(() => resourcePackageService.subscribe(setPackages, () => setLoadFailed(true)), []);
 
@@ -30,9 +116,92 @@ const AdminResourcePackagesPage: React.FC = () => {
         setResources(snapshot.docs.map(d => ({ id: d.id, ...d.data() }) as StudyResource));
     }, error => console.error('Error loading resources:', error)), []);
 
+    useEffect(() => onSnapshot(collection(db, 'pyqs'), snapshot => {
+        setPyqs(snapshot.docs.map(d => ({ id: d.id, ...d.data() }) as { id: string; title: string; category?: string; year?: string; type?: 'pdf' | 'test'; fileUrl?: string; testId?: string }));
+    }, error => console.error('Error loading package PYQs:', error)), []);
+
+    useEffect(() => {
+        getDocs(query(collection(db, 'testSeries'))).then(snapshot => {
+            setTestSeriesOptions(snapshot.docs.map(d => {
+                const data = d.data();
+                return { id: d.id, title: data.title || data.name || data.testName || `Test (${d.id})` };
+            }));
+        }).catch(err => console.error('Error loading test series for PYQs:', err));
+    }, []);
+
+    const openPyqModal = (pkg: ResourcePackage) => {
+        setPyqTargetPkg(pkg);
+        setPyqForm({
+            title: '',
+            category: pkg.examCategory || exams[0] || '',
+            year: new Date().getFullYear().toString(),
+            type: 'pdf',
+            fileUrl: '',
+            testId: '',
+            description: ''
+        });
+    };
+
+    const handlePyqPdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setIsUploadingPyqFile(true);
+        try {
+            const url = await uploadToCloudinary(file, undefined, 'auto');
+            setPyqForm(prev => ({
+                ...prev,
+                fileUrl: url,
+                title: prev.title || file.name.replace(/\.[^.]+$/, '')
+            }));
+        } catch {
+            alert('Failed to upload PYQ PDF.');
+        } finally {
+            setIsUploadingPyqFile(false);
+        }
+    };
+
+    const handleCreatePyqInPackage = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!pyqTargetPkg || !pyqForm.title.trim()) {
+            alert('Please enter a title for the PYQ / test.');
+            return;
+        }
+        if (pyqForm.type === 'pdf' && !pyqForm.fileUrl.trim()) {
+            alert('Please upload a PDF or paste a PDF link.');
+            return;
+        }
+        if (pyqForm.type === 'test' && !pyqForm.testId) {
+            alert('Please select an interactive test.');
+            return;
+        }
+        setIsSavingPyq(true);
+        try {
+            const docRef = await addDoc(collection(db, 'pyqs'), {
+                title: pyqForm.title.trim(),
+                category: pyqForm.category || pyqTargetPkg.examCategory,
+                year: pyqForm.year.trim() || new Date().getFullYear().toString(),
+                type: pyqForm.type,
+                fileUrl: pyqForm.type === 'pdf' ? pyqForm.fileUrl.trim() : '',
+                testId: pyqForm.type === 'test' ? pyqForm.testId : '',
+                price: pyqTargetPkg.isFree ? 0 : Number(pyqTargetPkg.price || 0),
+                description: pyqForm.description.trim(),
+                status: 'approved',
+                packageId: pyqTargetPkg.id,
+                createdAt: serverTimestamp()
+            });
+            await resourcePackageService.addPyq(pyqTargetPkg, docRef.id);
+            setPyqTargetPkg(null);
+        } catch (err) {
+            console.error('Error creating PYQ in package:', err);
+            alert('Failed to save PYQ / interactive test.');
+        } finally {
+            setIsSavingPyq(false);
+        }
+    };
+
     const openCreate = () => {
         setEditingId(null);
-        setForm({ title: '', description: '', examCategory: exams[0] || '', thumbnailUrl: '', isFree: false, price: 199, status: 'published' });
+        setForm({ title: '', description: '', examCategory: exams[0] || '', thumbnailUrl: '', isFree: false, price: 199, status: 'published', pyqIds: [] });
     };
 
     const openEdit = (pkg: ResourcePackage) => {
@@ -44,7 +213,8 @@ const AdminResourcePackagesPage: React.FC = () => {
             thumbnailUrl: pkg.thumbnailUrl || '',
             isFree: pkg.isFree,
             price: pkg.price || 0,
-            status: pkg.status
+            status: pkg.status,
+            pyqIds: pkg.pyqIds || []
         });
     };
 
@@ -79,9 +249,9 @@ const AdminResourcePackagesPage: React.FC = () => {
             if (editingId) await resourcePackageService.update(editingId, input);
             else setOpenId(await resourcePackageService.create(input));
             setForm(null);
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error saving package:', error);
-            alert('Failed to save the package: ' + (error.message || 'Unknown error'));
+            alert('Failed to save the package: ' + (error instanceof Error ? error.message : 'Unknown error'));
         } finally {
             setIsSaving(false);
         }
@@ -90,9 +260,9 @@ const AdminResourcePackagesPage: React.FC = () => {
     const run = async (action: () => Promise<void>, failure: string) => {
         try {
             await action();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error(failure, error);
-            alert(`${failure} ${error.message || ''}`);
+            alert(`${failure} ${error instanceof Error ? error.message : ''}`);
         }
     };
 
@@ -150,7 +320,7 @@ const AdminResourcePackagesPage: React.FC = () => {
                         {isOpen && (
                             <div className="border-t border-slate-100 p-4 space-y-3">
                                 {files.length === 0 && <p className="text-sm text-slate-500 font-medium">No resources in this package yet.</p>}
-                                {files.map(file => {
+                                        {files.map(file => {
                                     const isLive = file.isApproved === true || file.status === 'approved';
                                     return (
                                         <div key={file.id} className="flex items-center justify-between gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
@@ -171,25 +341,163 @@ const AdminResourcePackagesPage: React.FC = () => {
                                         </div>
                                     );
                                 })}
+                                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 space-y-2.5">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <p className="text-xs font-black uppercase tracking-wide text-amber-900">PYQs and interactive tests in this package</p>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openPyqModal(pkg)}
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold cursor-pointer"
+                                                >
+                                                    <Plus size={13} /> Upload PYQ / Interactive Test
+                                                </button>
+                                            </div>
+                                            {(pkg.pyqIds || []).length === 0 && <p className="text-xs text-amber-800">No PYQs or interactive tests linked yet.</p>}
+                                            {(pkg.pyqIds || []).map(id => {
+                                                const pyq = pyqs.find(item => item.id === id);
+                                                return (
+                                                    <div key={id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs">
+                                                        <span className="font-bold text-slate-800 min-w-0 truncate">
+                                                            {pyq?.title || 'PYQ'} {pyq?.year ? `· ${pyq.year}` : ''} {pyq?.type === 'test' ? '· Interactive test' : '· PDF'}
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => run(() => resourcePackageService.removePyq(pkg, id), 'Failed to remove PYQ.')}
+                                                            className="font-bold text-red-700 shrink-0 cursor-pointer"
+                                                        >
+                                                            Remove
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                            <CompactDropdown
+                                                placeholder="Attach an existing PYQ or test..."
+                                                options={pyqs
+                                                    .filter(pyq => !(pkg.pyqIds || []).includes(pyq.id))
+                                                    .map(pyq => ({
+                                                        id: pyq.id,
+                                                        label: `${pyq.title || 'PYQ'}${pyq.category ? ` · ${pyq.category}` : ''}`,
+                                                        badge: pyq.type === 'test' ? 'CBT' : 'PDF',
+                                                    }))}
+                                                onSelect={pyqId => run(() => resourcePackageService.addPyq(pkg, pyqId), 'Failed to add PYQ.')}
+                                                buttonClassName="w-full flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 text-left"
+                                            />
+                                        </div>
                                 <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                                    <button onClick={() => navigate(`/admin-dashboard/resources/new?packageId=${pkg.id}`)} className="flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700">
+                                    <button onClick={() => navigate(`/admin-dashboard/resources/new?packageId=${pkg.id}`)} className="flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 shrink-0">
                                         <Plus size={14} /> Add Resource
                                     </button>
-                                    <select
-                                        aria-label={`Move an existing resource into ${pkg.title}`}
-                                        value=""
-                                        onChange={e => { const id = e.target.value; if (id) run(() => resourcePackageService.addResource(pkg, id), 'Failed to add the resource.'); }}
-                                        className="flex-1 min-w-0 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700"
-                                    >
-                                        <option value="">Move an existing resource here...</option>
-                                        {resources.filter(r => !r.packageId).map(r => <option key={r.id} value={r.id}>{r.title} ({r.category})</option>)}
-                                    </select>
+                                    <CompactDropdown
+                                        placeholder="Move existing resource here..."
+                                        options={resources
+                                            .filter(r => !r.packageId)
+                                            .map(r => ({
+                                                id: r.id,
+                                                label: r.title || 'Resource',
+                                                badge: r.category || undefined,
+                                            }))}
+                                        onSelect={id => run(() => resourcePackageService.addResource(pkg, id), 'Failed to add the resource.')}
+                                        buttonClassName="w-full flex items-center justify-between gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 text-left"
+                                    />
                                 </div>
                             </div>
                         )}
                     </div>
                 );
             })}
+
+            {pyqTargetPkg && (
+                <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
+                    <form onSubmit={handleCreatePyqInPackage} role="dialog" aria-modal="true" aria-labelledby="pyq-modal-title" className="bg-white rounded-2xl p-5 sm:p-6 max-w-lg w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+                        <div className="flex items-center justify-between gap-2">
+                            <div>
+                                <h2 id="pyq-modal-title" className="text-lg font-black text-slate-900">Upload PYQ / Interactive Test</h2>
+                                <p className="text-xs text-slate-500 font-medium">Adding to: <span className="font-bold text-slate-800">{pyqTargetPkg.title}</span></p>
+                            </div>
+                            <button type="button" aria-label="Close" onClick={() => setPyqTargetPkg(null)} className="p-1.5 text-slate-500 hover:text-slate-900"><X size={18} /></button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                            <button
+                                type="button"
+                                onClick={() => setPyqForm(p => ({ ...p, type: 'pdf' }))}
+                                className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer ${pyqForm.type === 'pdf' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}
+                            >
+                                <FileText size={14} /> PYQ PDF
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setPyqForm(p => ({ ...p, type: 'test' }))}
+                                className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer ${pyqForm.type === 'test' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}`}
+                            >
+                                <PenTool size={14} /> Interactive Test
+                            </button>
+                        </div>
+
+                        <label className="block">
+                            <span className={labelClass}>Title *</span>
+                            <input
+                                value={pyqForm.title}
+                                onChange={e => setPyqForm(p => ({ ...p, title: e.target.value }))}
+                                placeholder="e.g. SSC CGL Tier-1 2024 Shift 1 Paper"
+                                className={inputClass}
+                            />
+                        </label>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label className="block">
+                                <span className={labelClass}>Exam</span>
+                                <select value={pyqForm.category} onChange={e => setPyqForm(p => ({ ...p, category: e.target.value }))} className={inputClass}>
+                                    {Array.from(new Set([pyqForm.category, ...exams])).filter(Boolean).map(exam => <option key={exam} value={exam}>{exam}</option>)}
+                                </select>
+                            </label>
+                            <label className="block">
+                                <span className={labelClass}>Year</span>
+                                <input value={pyqForm.year} onChange={e => setPyqForm(p => ({ ...p, year: e.target.value }))} placeholder="2024" className={inputClass} />
+                            </label>
+                        </div>
+
+                        {pyqForm.type === 'pdf' ? (
+                            <div className="space-y-2">
+                                <span className={labelClass}>PYQ PDF File / Link *</span>
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                    <input
+                                        value={pyqForm.fileUrl}
+                                        onChange={e => setPyqForm(p => ({ ...p, fileUrl: e.target.value }))}
+                                        placeholder="Paste PDF URL or upload file"
+                                        className={`${inputClass} flex-1`}
+                                    />
+                                    <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-900 text-white font-bold text-xs rounded-xl cursor-pointer hover:bg-black shrink-0">
+                                        {isUploadingPyqFile ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                                        <span>Upload PDF</span>
+                                        <input type="file" accept="application/pdf" onChange={handlePyqPdfUpload} disabled={isUploadingPyqFile} className="sr-only" />
+                                    </label>
+                                </div>
+                            </div>
+                        ) : (
+                            <label className="block">
+                                <span className={labelClass}>Select Interactive Test *</span>
+                                <select value={pyqForm.testId} onChange={e => setPyqForm(p => ({ ...p, testId: e.target.value }))} className={inputClass}>
+                                    <option value="">-- Choose Test Series / Interactive Test --</option>
+                                    {testSeriesOptions.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
+                                </select>
+                            </label>
+                        )}
+
+                        <label className="block">
+                            <span className={labelClass}>Description (Optional)</span>
+                            <textarea rows={2} value={pyqForm.description} onChange={e => setPyqForm(p => ({ ...p, description: e.target.value }))} className={inputClass} />
+                        </label>
+
+                        <div className="flex justify-end gap-3 pt-2">
+                            <button type="button" onClick={() => setPyqTargetPkg(null)} className="px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+                            <button type="submit" disabled={isSavingPyq || isUploadingPyqFile} className="px-6 py-2.5 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 disabled:opacity-60">
+                                {isSavingPyq ? 'Saving...' : 'Save & Attach to Package'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
 
             {form && (
                 <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">

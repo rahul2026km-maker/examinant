@@ -309,7 +309,7 @@ const AdminDashboard = () => {
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-sm">
+                        <table className="w-full min-w-[680px] text-left border-collapse text-sm">
                             <thead>
                                 <tr className="text-slate-500 text-xs font-black uppercase tracking-widest border-b border-slate-100 pb-3">
                                     <th className="pb-3">Student</th>

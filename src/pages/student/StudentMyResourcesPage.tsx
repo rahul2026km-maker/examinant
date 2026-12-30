@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Search, BookOpen, FileText, Video, Award, Sparkles, Filter, ChevronRight,
@@ -9,9 +10,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { db } from '../../firebase';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { loadRazorpay } from '../../utils/razorpay';
-import { marketplaceService } from '../../services/marketplaceService';
+import { collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc } from 'firebase/firestore';
+import { payForItem } from '../../services/paymentService';
 
 // Types
 interface ResourceItem {
@@ -230,11 +230,26 @@ const DEFAULT_RESOURCES: ResourceItem[] = [
 ];
 
 const StudentMyResourcesPage: React.FC = () => {
+    const location = useLocation();
     const authContext = useAuth();
     const currentUser = authContext?.currentUser;
+    const contextExam = authContext?.selectedExam;
+    const setContextExam = authContext?.setSelectedExam;
 
-    // Active Exam State
-    const [selectedExam, setSelectedExam] = useState<string>('JEE Main 2027');
+    // Active Exam State (100% synced with the header Target Exam selector via AuthContext)
+    const [selectedExam, setSelectedExamLocal] = useState<string>(
+        contextExam || localStorage.getItem('selectedTargetExam') || 'SSC'
+    );
+    const setSelectedExam = (exam: string) => {
+        setSelectedExamLocal(exam);
+        if (setContextExam) setContextExam(exam);
+    };
+    useEffect(() => {
+        if (contextExam && contextExam !== selectedExam) {
+            setSelectedExamLocal(contextExam);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [contextExam]);
     const [isExamDropdownOpen, setIsExamDropdownOpen] = useState(false);
     const [isHowItWorksOpen, setIsHowItWorksOpen] = useState(false);
 
@@ -252,6 +267,12 @@ const StudentMyResourcesPage: React.FC = () => {
         sectionRefs[key]?.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
+    useEffect(() => {
+        if (new URLSearchParams(location.search).get('section') === 'included') {
+            requestAnimationFrame(() => sectionRefs.included.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        }
+    }, [location.search]);
+
     // My Resources Tab state
     const [myResFilter, setMyResFilter] = useState<'All' | 'Recently Viewed' | 'Downloaded' | 'Bookmarks'>('All');
 
@@ -266,10 +287,10 @@ const StudentMyResourcesPage: React.FC = () => {
     const [downloadedOnly, setDownloadedOnly] = useState(false);
     const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
 
-    // Dynamic Resources State
-    const [resourcesList, setResourcesList] = useState<ResourceItem[]>(DEFAULT_RESOURCES);
+    // Dynamic Resources State (loaded live from Firestore)
+    const [resourcesList, setResourcesList] = useState<ResourceItem[]>([]);
     const [purchasedResourceIds, setPurchasedResourceIds] = useState<Set<string>>(new Set());
-    const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set(['res-1', 'res-4']));
+    const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
     const [enrollingId, setEnrollingId] = useState<string | null>(null);
 
     // Active Reader / Resource Viewer Modal
@@ -286,6 +307,78 @@ const StudentMyResourcesPage: React.FC = () => {
             ref.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
         }
     };
+
+    // Firebase Resources Real-time sync (falls back to defaults only if Firestore collection is empty)
+    useEffect(() => {
+        try {
+            const resourcesRef = query(collection(db, 'resources'));
+            const unsubscribe = onSnapshot(resourcesRef, (snapshot) => {
+                const live: ResourceItem[] = snapshot.docs
+                    .map((d) => {
+                        const data = d.data() as Record<string, any>;
+                        const rawType = String(data.type || 'pdf').toLowerCase();
+                        const type: ResourceItem['type'] =
+                            rawType === 'video' ? 'video'
+                            : rawType === 'mindmap' ? 'mindmap'
+                            : rawType === 'pyq' ? 'pyq'
+                            : rawType === 'ppt' ? 'ppt'
+                            : rawType === 'formula' ? 'formula'
+                            : rawType === 'notes' ? 'notes'
+                            : 'pdf';
+                        const rawSubject = String(data.subject || 'General');
+                        const subject: ResourceItem['subject'] =
+                            rawSubject.includes('Physics') ? 'Physics'
+                            : rawSubject.includes('Chemistry') ? 'Chemistry'
+                            : rawSubject.includes('Math') ? 'Mathematics'
+                            : rawSubject.includes('Bio') ? 'Biology'
+                            : 'General';
+                        const isFree = data.isFree !== false && !(data.price && data.price > 0);
+                        return {
+                            id: d.id,
+                            title: data.title || 'Untitled Resource',
+                            subtitle: data.category || data.description || '',
+                            description: data.description || '',
+                            type,
+                            subject,
+                            pages: data.pages ? Number(data.pages) : undefined,
+                            duration: data.duration || undefined,
+                            accessType: (isFree ? 'free' : 'premium') as ResourceItem['accessType'],
+                            price: Number(data.price) || 0,
+                            exam: data.examCategory || data.category || 'General',
+                            url: data.url || data.fileUrl || undefined,
+                            isApproved: data.isApproved === true || data.status === 'approved',
+                        };
+                    })
+                    .filter((item) => item.isApproved);
+                setResourcesList(live.length > 0 ? live : DEFAULT_RESOURCES);
+            }, () => {
+                setResourcesList(DEFAULT_RESOURCES);
+            });
+            return () => unsubscribe();
+        } catch (err) {
+            console.error("Resources listener error:", err);
+            setResourcesList(DEFAULT_RESOURCES);
+        }
+    }, []);
+
+    // Firebase Persistent Bookmarks Real-time sync
+    useEffect(() => {
+        if (!currentUser) {
+            setBookmarkedIds(new Set());
+            return;
+        }
+        try {
+            const bookmarksRef = collection(db, 'users', currentUser.uid, 'bookmarks');
+            const unsubscribe = onSnapshot(bookmarksRef, (snapshot) => {
+                const ids = new Set<string>();
+                snapshot.docs.forEach((d) => ids.add(d.id));
+                setBookmarkedIds(ids);
+            });
+            return () => unsubscribe();
+        } catch (err) {
+            console.error("Bookmarks listener error:", err);
+        }
+    }, [currentUser]);
 
     // Firebase Purchases Real-time sync
     useEffect(() => {
@@ -322,45 +415,17 @@ const StudentMyResourcesPage: React.FC = () => {
         setEnrollingId(res.id);
         try {
             if (res.accessType === 'premium' && res.price && res.price > 0) {
-                const rzp = await loadRazorpay();
-                if (!rzp) {
-                    alert('Payment gateway failed to load.');
-                    setEnrollingId(null);
-                    return;
-                }
-
-                const options = {
-                    key: 'rzp_live_TAGGnZwDvZubIP',
-                    amount: (res.price || 99) * 100,
-                    currency: 'INR',
-                    name: 'Examinant',
+                const paid = await payForItem({
+                    itemType: 'resource',
+                    itemId: res.id,
                     description: `Unlock: ${res.title}`,
-                    image: 'https://examinantt.web.app/logo192.png',
-                    handler: async function (response: any) {
-                        try {
-                            await marketplaceService.enrollInItem(currentUser.uid, {
-                                id: res.id,
-                                title: res.title,
-                                price: res.price || 0,
-                                type: 'resource'
-                            }, response.razorpay_payment_id);
-                            setPurchasedResourceIds(prev => new Set([...Array.from(prev), res.id]));
-                            alert(`🎉 Success! "${res.title}" is now unlocked.`);
-                        } catch (err) {
-                            console.error("Enrollment error:", err);
-                        }
-                    },
-                    prefill: {
-                        name: currentUser.displayName || 'Student',
-                        email: currentUser.email || ''
-                    },
-                    theme: { color: '#f97316' },
-                    modal: { ondismiss: () => setEnrollingId(null) }
-                };
-
-                const paymentObj = new (window as any).Razorpay(options);
-                paymentObj.open();
+                    prefill: { name: currentUser.displayName, email: currentUser.email }
+                });
                 setEnrollingId(null);
+                if (paid) {
+                    setPurchasedResourceIds(prev => new Set([...Array.from(prev), res.id]));
+                    alert(`🎉 Success! "${res.title}" is now unlocked.`);
+                }
             } else {
                 setPurchasedResourceIds(prev => new Set([...Array.from(prev), res.id]));
                 setActiveViewerResource(res);
@@ -368,18 +433,31 @@ const StudentMyResourcesPage: React.FC = () => {
             }
         } catch (error) {
             console.error("Purchase failed:", error);
+            alert(error instanceof Error ? error.message : 'Purchase failed. Please try again.');
             setEnrollingId(null);
         }
     };
 
-    // Toggle Bookmark
-    const toggleBookmark = (id: string) => {
+    // Toggle Bookmark (persisted to Firestore users/{uid}/bookmarks/{id})
+    const toggleBookmark = async (id: string) => {
+        const isCurrentlySaved = bookmarkedIds.has(id);
         setBookmarkedIds(prev => {
             const next = new Set(prev);
-            if (next.has(id)) next.delete(id);
+            if (isCurrentlySaved) next.delete(id);
             else next.add(id);
             return next;
         });
+        if (!currentUser) return;
+        try {
+            const ref = doc(db, 'users', currentUser.uid, 'bookmarks', id);
+            if (isCurrentlySaved) {
+                await deleteDoc(ref);
+            } else {
+                await setDoc(ref, { resourceId: id, createdAt: serverTimestamp() });
+            }
+        } catch (err) {
+            console.error("Failed to sync bookmark:", err);
+        }
     };
 
     // Filtered "My Resources" items
@@ -421,16 +499,16 @@ const StudentMyResourcesPage: React.FC = () => {
     });
 
     return (
-        <div className="min-h-screen bg-[#070D1E] text-slate-100 -m-4 sm:-m-8 p-4 sm:p-8 space-y-12 font-sans selection:bg-orange-500 selection:text-white">
+        <div className="min-h-screen bg-[#070D1E] text-slate-100 -mx-3 sm:-mx-6 -mt-3 sm:-mt-4 -mb-10 p-3 sm:p-6 md:p-8 space-y-8 sm:space-y-12 font-sans selection:bg-orange-500 selection:text-white">
 
             {/* ========================================================================= */}
             {/* SECTION 1: HERO & EXAM SELECTOR + QUICK JUMP PILLS + INFO BANNER           */}
             {/* ========================================================================= */}
-            <div className="relative bg-gradient-to-br from-[#0B152B] via-[#0D1B3A] to-[#070D1E] border border-[#17274B] rounded-[36px] p-6 sm:p-10 shadow-2xl overflow-hidden">
+            <div className="relative bg-gradient-to-br from-[#0B152B] via-[#0D1B3A] to-[#070D1E] border border-[#17274B] rounded-2xl sm:rounded-[36px] p-4 sm:p-6 md:p-10 shadow-2xl overflow-hidden">
                 <div className="absolute -top-24 -right-24 w-96 h-96 bg-orange-500/10 rounded-full blur-3xl pointer-events-none"></div>
                 <div className="absolute top-1/2 left-1/3 w-72 h-72 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
 
-                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8 relative z-10">
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 sm:gap-8 relative z-30">
                     <div className="space-y-4 max-w-xl">
                         <div className="flex items-center gap-3">
                             <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Preparing for</span>
@@ -452,7 +530,7 @@ const StudentMyResourcesPage: React.FC = () => {
                                         initial={{ opacity: 0, y: 10, scale: 0.95 }}
                                         animate={{ opacity: 1, y: 0, scale: 1 }}
                                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                        className="absolute top-full left-0 mt-3 w-72 bg-[#0D1B3A] border border-[#1E3360] rounded-2xl p-2 shadow-2xl z-50 backdrop-blur-xl"
+                                        className="absolute top-full left-0 mt-3 w-[min(18rem,calc(100vw-3.5rem))] bg-[#0D1B3A] border border-[#1E3360] rounded-2xl p-2 shadow-2xl z-50 backdrop-blur-xl"
                                     >
                                         <div className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-slate-400 border-b border-white/5">
                                             Select Target Exam
@@ -485,42 +563,48 @@ const StudentMyResourcesPage: React.FC = () => {
 
                         <div className="flex items-center gap-2 text-orange-400 text-xs sm:text-sm font-bold">
                             <BookMarked size={18} className="text-orange-400" />
-                            <span>8 Resource Collections Available for this exam</span>
+                            <span>
+                                {resourcesList.length} Resource {resourcesList.length === 1 ? 'Collection' : 'Collections'} Available for {selectedExam}
+                            </span>
                         </div>
                     </div>
 
                     {/* Change Exam Action & 3D Folder Graphic Card */}
-                    <div className="flex items-center gap-6 self-stretch sm:self-auto justify-between sm:justify-end">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-5 self-stretch sm:self-auto">
                         <button
                             onClick={() => setIsExamDropdownOpen(true)}
-                            className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-orange-500/10 border border-orange-500/30 text-orange-400 hover:bg-orange-500/20 font-black text-xs uppercase tracking-wider transition-all"
+                            className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-orange-500/10 border border-orange-500/30 text-orange-400 hover:bg-orange-500/20 font-black text-xs uppercase tracking-wider transition-all"
                         >
                             <RefreshCw size={14} />
                             Change Exam
                         </button>
 
                         {/* Visual 3D Glowing Folder Illustration */}
-                        <div className="w-36 h-28 sm:w-44 sm:h-32 bg-gradient-to-tr from-[#0F224A] to-[#1E3A75] border border-blue-400/20 rounded-3xl p-3 flex flex-col justify-between shadow-2xl relative group hover:scale-105 transition-transform">
-                            <div className="absolute inset-0 bg-orange-500/10 rounded-3xl blur-xl group-hover:bg-orange-500/20 transition-all"></div>
+                        <div className="w-full sm:w-44 h-auto sm:h-32 bg-gradient-to-tr from-[#0F224A] to-[#1E3A75] border border-blue-400/20 rounded-2xl sm:rounded-3xl p-3.5 sm:p-3 flex sm:flex-col items-center sm:items-stretch justify-between gap-3 shadow-2xl relative group hover:scale-105 transition-transform">
+                            <div className="absolute inset-0 bg-orange-500/10 rounded-2xl sm:rounded-3xl blur-xl group-hover:bg-orange-500/20 transition-all"></div>
                             <div className="flex items-center justify-between relative z-10">
-                                <div className="w-8 h-8 rounded-xl bg-orange-500 flex items-center justify-center text-white shadow-lg shadow-orange-500/40">
+                                <div className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-orange-500 flex items-center justify-center text-white shadow-lg shadow-orange-500/40 shrink-0">
                                     <Sparkles size={16} />
                                 </div>
-                                <div className="flex gap-1">
+                                <div className="hidden sm:flex gap-1">
                                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                                     <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                                 </div>
                             </div>
-                            <div className="relative z-10">
+                            <div className="relative z-10 flex-1 sm:flex-none">
                                 <span className="block text-[10px] uppercase font-black tracking-wider text-blue-200">Digital Vault</span>
-                                <span className="text-base font-black text-white tracking-tight">Smart Resources</span>
+                                <span className="text-sm sm:text-base font-black text-white tracking-tight">Smart Resources</span>
+                            </div>
+                            <div className="flex sm:hidden gap-1 relative z-10">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 {/* 6 Quick Navigation Category Pills */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mt-8 relative z-10">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-3.5 mt-8 relative z-10">
                     <button
                         onClick={() => scrollToSection('myResources')}
                         className="bg-[#0D1B38] hover:bg-[#132752] border border-[#1C325E] hover:border-orange-500/40 p-4 rounded-2xl flex flex-col items-center justify-center text-center gap-2.5 transition-all group active:scale-95 shadow-md"
@@ -543,7 +627,7 @@ const StudentMyResourcesPage: React.FC = () => {
 
                     <button
                         onClick={() => scrollToSection('explore')}
-                        className="bg-[#0D1B38] hover:bg-[#132752] border border-[#1C325E] hover:border-orange-500/40 p-4 rounded-2xl flex flex-col items-center justify-center text-center gap-2.5 transition-all group active:scale-95 shadow-md"
+                        className="col-span-2 sm:col-span-1 bg-[#0D1B38] hover:bg-[#132752] border border-[#1C325E] hover:border-orange-500/40 p-4 rounded-2xl flex flex-col items-center justify-center text-center gap-2.5 transition-all group active:scale-95 shadow-md"
                     >
                         <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
                             <Compass size={20} />
@@ -553,7 +637,7 @@ const StudentMyResourcesPage: React.FC = () => {
 
                     <button
                         onClick={() => scrollToSection('categories')}
-                        className="bg-[#0D1B38] hover:bg-[#132752] border border-[#1C325E] hover:border-orange-500/40 p-4 rounded-2xl flex flex-col items-center justify-center text-center gap-2.5 transition-all group active:scale-95 shadow-md"
+                        className="hidden"
                     >
                         <div className="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center group-hover:scale-110 transition-transform">
                             <Layers size={20} />
@@ -563,7 +647,7 @@ const StudentMyResourcesPage: React.FC = () => {
 
                     <button
                         onClick={() => scrollToSection('otherExams')}
-                        className="bg-[#0D1B38] hover:bg-[#132752] border border-[#1C325E] hover:border-orange-500/40 p-4 rounded-2xl flex flex-col items-center justify-center text-center gap-2.5 transition-all group active:scale-95 shadow-md"
+                        className="hidden"
                     >
                         <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
                             <GraduationCap size={20} />
@@ -573,7 +657,7 @@ const StudentMyResourcesPage: React.FC = () => {
 
                     <button
                         onClick={() => scrollToSection('recommended')}
-                        className="bg-[#0D1B38] hover:bg-[#132752] border border-[#1C325E] hover:border-orange-500/40 p-4 rounded-2xl flex flex-col items-center justify-center text-center gap-2.5 transition-all group active:scale-95 shadow-md"
+                        className="hidden"
                     >
                         <div className="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center group-hover:scale-110 transition-transform">
                             <Star size={20} />
@@ -619,39 +703,21 @@ const StudentMyResourcesPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                        {/* Carousel Arrows */}
-                        <div className="flex items-center gap-1.5 bg-[#0B152B] p-1 rounded-xl border border-[#17274B]">
-                            <button
-                                onClick={() => scrollCarousel(myResScrollRef, 'left')}
-                                className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-all"
-                            >
-                                <ChevronLeft size={18} />
-                            </button>
-                            <button
-                                onClick={() => scrollCarousel(myResScrollRef, 'right')}
-                                className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-all"
-                            >
-                                <ChevronRight size={18} />
-                            </button>
-                        </div>
-
-                        <button
-                            onClick={() => scrollToSection('categories')}
-                            className="flex items-center gap-1.5 text-xs font-black text-orange-400 hover:text-orange-300 transition-colors uppercase tracking-wider bg-orange-500/10 px-4 py-2.5 rounded-xl border border-orange-500/30"
-                        >
-                            View All My Resources <ChevronRight size={14} />
-                        </button>
-                    </div>
+                    <button
+                        onClick={() => scrollToSection('categories')}
+                        className="flex items-center gap-1.5 text-xs font-black text-orange-400 hover:text-orange-300 transition-colors uppercase tracking-wider bg-orange-500/10 px-4 py-2.5 rounded-xl border border-orange-500/30 whitespace-nowrap shrink-0"
+                    >
+                        View All My Resources <ChevronRight size={14} />
+                    </button>
                 </div>
 
                 {/* Filter Pills: All, Recently Viewed, Downloaded, Bookmarks */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {(['All', 'Recently Viewed', 'Downloaded', 'Bookmarks'] as const).map((tab) => (
                         <button
                             key={tab}
                             onClick={() => setMyResFilter(tab)}
-                            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${myResFilter === tab
+                            className={`px-3.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap shrink-0 transition-all ${myResFilter === tab
                                     ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/30'
                                     : 'bg-[#0B152B] text-slate-400 hover:text-white hover:bg-[#101D3B] border border-[#17274B]'
                                 }`}
@@ -661,18 +727,35 @@ const StudentMyResourcesPage: React.FC = () => {
                     ))}
                 </div>
 
-                {/* Horizontal Scrollable Carousel Cards */}
-                <div
-                    ref={myResScrollRef}
-                    className="flex gap-5 overflow-x-auto pb-4 pt-1 scrollbar-none snap-x snap-mandatory"
-                    style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-                >
+                {/* Horizontal Scrollable Carousel Cards with Side Arrows */}
+                <div className="relative">
+                    <button
+                        type="button"
+                        aria-label="Scroll resources left"
+                        onClick={() => scrollCarousel(myResScrollRef, 'left')}
+                        className="hidden sm:flex absolute left-1 lg:-left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#071535]/95 border border-sky-400/50 text-white items-center justify-center hover:bg-orange-500 hover:border-orange-400 hover:text-slate-950 transition-all shadow-xl cursor-pointer"
+                    >
+                        <ChevronLeft size={18} />
+                    </button>
+                    <button
+                        type="button"
+                        aria-label="Scroll resources right"
+                        onClick={() => scrollCarousel(myResScrollRef, 'right')}
+                        className="hidden sm:flex absolute right-1 lg:-right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#071535]/95 border border-sky-400/50 text-white items-center justify-center hover:bg-orange-500 hover:border-orange-400 hover:text-slate-950 transition-all shadow-xl cursor-pointer"
+                    >
+                        <ChevronRight size={18} />
+                    </button>
+                    <div
+                        ref={myResScrollRef}
+                        className="flex gap-5 overflow-x-auto pb-4 pt-1 scrollbar-none snap-x snap-mandatory"
+                        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                    >
                     {filteredMyResources.map((res) => {
                         const isBookmarked = bookmarkedIds.has(res.id);
                         return (
                             <div
                                 key={res.id}
-                                className="min-w-[280px] sm:min-w-[320px] max-w-[320px] bg-gradient-to-b from-[#0D1B3A] to-[#091329] border border-[#17274B] rounded-3xl p-5 flex flex-col justify-between shadow-xl hover:border-orange-500/40 transition-all snap-start group"
+                                className="w-[86%] sm:w-[300px] lg:w-[320px] shrink-0 bg-gradient-to-b from-[#0D1B3A] to-[#091329] border border-[#17274B] rounded-3xl p-4 sm:p-5 flex flex-col justify-between shadow-xl hover:border-orange-500/40 transition-all snap-start group"
                             >
                                 <div className="space-y-4">
                                     <div className="flex items-center justify-between">
@@ -748,6 +831,7 @@ const StudentMyResourcesPage: React.FC = () => {
                             </div>
                         );
                     })}
+                    </div>
                 </div>
             </div>
 
@@ -951,7 +1035,7 @@ const StudentMyResourcesPage: React.FC = () => {
             {/* ========================================================================= */}
             {/* SECTION 5: CATEGORIES & CHAPTERWISE NOTES LIST EXPLORER                    */}
             {/* ========================================================================= */}
-            <div ref={sectionRefs.categories} className="space-y-6">
+            <div ref={sectionRefs.categories} className="hidden">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-2xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center">
                         <BookOpen size={20} />
@@ -1192,7 +1276,7 @@ const StudentMyResourcesPage: React.FC = () => {
             {/* ========================================================================= */}
             {/* SECTION 6: RESOURCES FOR OTHER EXAMS                                       */}
             {/* ========================================================================= */}
-            <div ref={sectionRefs.otherExams} className="space-y-6">
+            <div ref={sectionRefs.otherExams} className="hidden">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <div className="flex items-center gap-2">
@@ -1281,7 +1365,7 @@ const StudentMyResourcesPage: React.FC = () => {
             {/* ========================================================================= */}
             {/* SECTION 7: RECOMMENDED FOR YOU & BOTTOM MOTIVATION BANNER                 */}
             {/* ========================================================================= */}
-            <div ref={sectionRefs.recommended} className="space-y-6">
+            <div ref={sectionRefs.recommended} className="hidden">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <div className="flex items-center gap-2">
@@ -1324,8 +1408,8 @@ const StudentMyResourcesPage: React.FC = () => {
                                 <span className="text-[11px] font-bold text-slate-400">{rec.pages}</span>
                                 <button
                                     onClick={() => {
-                                        const mockItem = DEFAULT_RESOURCES[index % DEFAULT_RESOURCES.length];
-                                        setActiveViewerResource(mockItem);
+                                        const target = resourcesList[index % Math.max(resourcesList.length, 1)];
+                                        if (target) setActiveViewerResource(target);
                                     }}
                                     className="px-3.5 py-1.5 bg-orange-500 hover:bg-orange-600 text-white font-black text-[10px] uppercase tracking-wider rounded-lg transition-all"
                                 >

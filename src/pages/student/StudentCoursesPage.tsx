@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-    Radio, PlayCircle, Award, CheckCircle2, Clock, Sparkles, 
-    ArrowRight, Loader2, Video, Calendar, User, Bell, ChevronRight, 
-    BookOpen, Send, MessageSquare, Maximize2, X, Eye, HelpCircle
+    Radio, PlayCircle, Clock, Sparkles,
+    ArrowRight, Loader2, Video, Calendar, User, Bell,
+    BookOpen, Send, MessageSquare, X, Eye
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { entitlementService } from '../../services/entitlementService';
@@ -35,7 +35,7 @@ const StudentCoursesPage = () => {
     // Live Player Modal State
     const [activeStreamingClass, setActiveStreamingClass] = useState<LiveClass | null>(null);
     const [chatMessages, setChatMessages] = useState<LiveChatMessage[]>([
-        { id: '1', userName: 'Examinant Moderator', text: 'Welcome students! Keep your notebooks ready.', time: 'Just now', isTeacher: true },
+        { id: '1', userName: 'Examinantt Moderator', text: 'Welcome students! Keep your notebooks ready.', time: 'Just now', isTeacher: true },
         { id: '2', userName: 'Rahul K.', text: 'Sir is there any shortcut for 3-digit multiplication?', time: '1m ago' },
         { id: '3', userName: 'Pooja Verma', text: 'Audio and video are crystal clear!', time: 'Just now' }
     ]);
@@ -113,6 +113,11 @@ const StudentCoursesPage = () => {
     const currentLiveClass = liveClasses.find(c => c.status === 'live');
     const upcomingClasses = liveClasses.filter(c => c.status === 'upcoming');
     const completedClasses = liveClasses.filter(c => c.status === 'completed');
+    const replayGroups = Object.entries(completedClasses.reduce<Record<string, LiveClass[]>>((groups, session) => {
+        const label = `${session.batchName || 'General'} · ${session.moduleName || session.subject || 'Other'}`;
+        (groups[label] ||= []).push(session);
+        return groups;
+    }, {}));
 
     return (
         <div className="max-w-7xl mx-auto space-y-8 pb-12">
@@ -316,8 +321,14 @@ const StudentCoursesPage = () => {
                                 <p className="text-xs text-slate-400 font-medium">Missed a live session? Watch complete replays anytime.</p>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {completedClasses.map(session => (
+                            <div className="space-y-6">
+                                {replayGroups.map(([groupName, sessions]) => (
+                                    <section key={groupName} className="rounded-2xl border border-indigo-400/20 bg-indigo-500/[0.04] p-4 sm:p-5">
+                                        <h4 className="mb-4 flex items-center gap-2 rounded-xl border-l-4 border-indigo-400 bg-[#0E1B38] px-4 py-3 text-sm font-black text-indigo-200">
+                                            <BookOpen size={16} /> {groupName} <span className="ml-auto text-xs text-slate-400">{sessions.length} replay{sessions.length === 1 ? '' : 's'}</span>
+                                        </h4>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {sessions.map(session => (
                                     <div key={session.id} className="bg-[#0B152B] rounded-3xl border border-[#17274B] shadow-xl overflow-hidden flex flex-col justify-between hover:shadow-2xl hover:border-blue-500/40 transition-all">
                                         <div className="relative h-40 bg-[#070D1E] overflow-hidden">
                                             {session.thumbnailUrl ? (
@@ -360,6 +371,9 @@ const StudentCoursesPage = () => {
                                             </button>
                                         </div>
                                     </div>
+                                ))}
+                                        </div>
+                                    </section>
                                 ))}
                             </div>
                         </div>

@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
-    ChevronLeft, Play, FileText, CheckCircle2, Lock, Award, 
-    Download, ChevronRight, Menu, X, Loader2, Sparkles, BookOpen, Layers 
+    ChevronLeft, Play, FileText, CheckCircle2, Award,
+    Download, Menu, X, Loader2, BookOpen
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { courseService } from '../../services/courseService';
@@ -30,6 +30,7 @@ const StudentCoursePlayerPage = () => {
     const [isUpdatingProgress, setIsUpdatingProgress] = useState<boolean>(false);
     const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
     const [certificateId, setCertificateId] = useState<string | null>(null);
+    const lastSavedVideoTime = useRef<Record<string, number>>({});
 
     useEffect(() => {
         if (courseId && currentUser) loadLMSWorkspace();
@@ -44,7 +45,7 @@ const StudentCoursePlayerPage = () => {
             const c = await courseService.getCourseById(courseId);
             if (!c) {
                 alert("Batch not found.");
-                navigate('/dashboard/courses');
+                navigate('/dashboard/batches');
                 return;
             }
             setCourse(c);
@@ -157,11 +158,28 @@ const StudentCoursePlayerPage = () => {
             if (nextLesson) {
                 setCurrentLesson(nextLesson);
             }
-        } catch (error) {
+        } catch {
             alert("Failed to save progress.");
         } finally {
             setIsUpdatingProgress(false);
         }
+    };
+
+    const handleVideoTimeUpdate = (seconds: number) => {
+        if (!currentUser || !courseId || !currentLesson) return;
+        const cappedSeconds = Math.min(Math.floor(seconds), (currentLesson.durationMinutes || Infinity) * 60);
+        const savedAt = lastSavedVideoTime.current[currentLesson.id] ?? 0;
+        if (cappedSeconds < savedAt + 15) return;
+        lastSavedVideoTime.current[currentLesson.id] = cappedSeconds;
+        setProgressMap(previous => ({
+            ...previous,
+            [currentLesson.id]: {
+                ...(previous[currentLesson.id] || { userId: currentUser.uid, courseId, lessonId: currentLesson.id, completed: false }),
+                watchedSeconds: Math.max(previous[currentLesson.id]?.watchedSeconds || 0, cappedSeconds)
+            }
+        }));
+        void progressService.recordWatchedSeconds(currentUser.uid, courseId, currentLesson.id, cappedSeconds)
+            .catch(error => console.error('Could not save video watch progress:', error));
     };
 
     if (isLoading) {
@@ -175,21 +193,22 @@ const StudentCoursePlayerPage = () => {
     return (
         <div className="min-h-screen bg-slate-950 text-white flex flex-col font-sans">
             {/* Top Bar */}
-            <div className="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between z-20">
-                <div className="flex items-center gap-3">
+            <div className="bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 z-20">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <button
-                        onClick={() => navigate('/dashboard/courses')}
-                        className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors"
+                        onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/dashboard/batches'))}
+                        aria-label="Go back"
+                        className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer shrink-0"
                     >
                         <ChevronLeft size={20} />
                     </button>
-                    <div>
-                        <h1 className="text-sm font-extrabold text-white line-clamp-1">{course?.title}</h1>
-                        <p className="text-[11px] text-slate-400 font-medium line-clamp-1">Lesson: {currentLesson?.title || 'Select Lesson'}</p>
+                    <div className="min-w-0">
+                        <h1 className="text-xs sm:text-sm font-extrabold text-white line-clamp-1">{course?.title}</h1>
+                        <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium line-clamp-1">Lesson: {currentLesson?.title || 'Select Lesson'}</p>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 sm:gap-4 shrink-0">
                     {/* Progress Indicator */}
                     <div className="hidden sm:flex items-center gap-3">
                         <div className="w-36 bg-slate-800 h-2 rounded-full overflow-hidden">
@@ -278,6 +297,7 @@ const StudentCoursePlayerPage = () => {
                                         thumbnailUrl={currentLesson.thumbnailUrl}
                                         title={currentLesson.title}
                                         durationMinutes={currentLesson.durationMinutes}
+                                        onTimeUpdate={handleVideoTimeUpdate}
                                     />
                                 ) : currentLesson.type === 'pdf' && currentLesson.pdfUrl ? (
                                     <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-4">

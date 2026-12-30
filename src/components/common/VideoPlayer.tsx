@@ -7,6 +7,7 @@ interface VideoPlayerProps {
     title?: string;
     durationMinutes?: number;
     autoPlay?: boolean;
+    onTimeUpdate?: (watchedSeconds: number) => void;
     className?: string;
 }
 
@@ -58,6 +59,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     title,
     durationMinutes,
     autoPlay = false,
+    onTimeUpdate,
     className = ''
 }) => {
     const [isPlaying, setIsPlaying] = useState<boolean>(autoPlay);
@@ -85,6 +87,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                             poster={effectiveThumbnail || undefined}
                             controls
                             autoPlay
+                            onTimeUpdate={event => onTimeUpdate?.(event.currentTarget.currentTime)}
                             className="w-full h-full rounded-3xl object-contain bg-black"
                         >
                             Your browser does not support HTML5 video playback.

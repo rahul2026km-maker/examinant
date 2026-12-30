@@ -15,10 +15,10 @@ import { resourcePackageService } from '../services/resourcePackageService';
 import type { TestSeries } from '../types/test.types';
 import type { ResourcePackage } from '../types/resource.types';
 import type { Course, CourseModule, Lesson } from '../types/course.types';
+import BatchSchedule from '../components/courses/BatchSchedule';
 import VideoPlayer from '../components/common/VideoPlayer';
 import { useAuth } from '../contexts/AuthContext';
-import { loadRazorpay } from '../utils/razorpay';
-import { studentService } from '../services/studentService';
+import { payForItem } from '../services/paymentService';
 
 const CourseDetailsPage = () => {
     const { slug } = useParams<{ slug: string }>();
@@ -33,7 +33,7 @@ const CourseDetailsPage = () => {
     const [hasAccess, setHasAccess] = useState(false);
     const [isEnrolling, setIsEnrolling] = useState(false);
     const [expandedModuleId, setExpandedModuleId] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<'overview' | 'curriculum' | 'tests' | 'resources'>('overview');
+    const [activeTab, setActiveTab] = useState<'overview' | 'teachers' | 'tests' | 'resources' | 'timetable' | 'curriculum'>('overview');
 
     // What the admin included in this batch
     const [includedSeries, setIncludedSeries] = useState<TestSeries[]>([]);
@@ -77,7 +77,7 @@ const CourseDetailsPage = () => {
                     totalModules: 3,
                     durationMinutes: 7200,
                     instructor: {
-                        name: 'Examinant Top Faculties',
+                        name: 'Examinantt Top Faculties',
                         title: 'Senior Educators'
                     },
                     createdAt: new Date(),
@@ -147,42 +147,21 @@ const CourseDetailsPage = () => {
         setIsEnrolling(true);
         try {
             if (course.accessType === 'paid' && (course.pricing?.amount || 0) > 0) {
-                const res = await loadRazorpay();
-                if (!res) {
-                    alert("Razorpay SDK failed to load.");
-                    setIsEnrolling(false);
-                    return;
-                }
-
-                const options = {
-                    key: 'rzp_live_TAGGnZwDvZubIP',
-                    amount: (course.pricing?.amount || 0) * 100,
-                    currency: 'INR',
-                    name: 'Examinant',
+                const paid = await payForItem({
+                    itemType: 'course',
+                    itemId: course.id,
                     description: `Course: ${course.title}`,
-                    image: 'https://examinantt.web.app/logo192.png',
-                    handler: async function (response: any) {
-                        try {
-                            await entitlementService.createEnrollment(currentUser.uid, course, 'purchase', {
-                                paymentId: response.razorpay_payment_id,
-                                amountPaid: course.pricing?.amount || 0
-                            });
-                            alert('Success! You are now enrolled.');
-                            navigate(`/dashboard/courses/${course.id}/learn`);
-                        } catch (err) {
-                            console.error("Enrollment error:", err);
-                        }
-                    },
                     prefill: {
-                        name: profileData?.fullName || currentUser.displayName || 'Student',
-                        email: profileData?.email || currentUser.email || 'student@example.com'
-                    },
-                    theme: { color: '#2563eb' }
-                };
-
-                const paymentObject = new (window as any).Razorpay(options);
-                paymentObject.open();
+                        name: profileData?.fullName || currentUser.displayName,
+                        email: profileData?.email || currentUser.email,
+                        contact: profileData?.mobile
+                    }
+                });
                 setIsEnrolling(false);
+                if (paid) {
+                    alert('Success! You are now enrolled.');
+                    navigate(`/dashboard/courses/${course.id}/learn`);
+                }
             } else {
                 // Free course or subscription unlocked
                 await entitlementService.createEnrollment(currentUser.uid, course, 'free', {
@@ -194,6 +173,7 @@ const CourseDetailsPage = () => {
             }
         } catch (error) {
             console.error("Enrollment failed:", error);
+            alert(error instanceof Error ? error.message : 'Failed to enroll. Please try again.');
             setIsEnrolling(false);
         }
     };
@@ -218,7 +198,30 @@ const CourseDetailsPage = () => {
         );
     }
 
-    const effectiveTotalLessons = curriculum.reduce((acc, curr) => acc + (curr.lessons.length > 0 ? curr.lessons.length : 5), 0) || (course?.totalLessons || 15);
+    const effectiveTotalLessons = curriculum.reduce((acc, curr) => acc + curr.lessons.length, 0) || (course?.totalLessons || 0);
+    const curriculumDemos = curriculum.flatMap(group => group.lessons
+        .filter(lesson => lesson.type === 'video' && lesson.videoUrl && lesson.isFreePreview)
+        .map(lesson => ({ lesson, subject: group.module.subject || group.module.title })));
+    const explicitDemos = (course.demoClasses || [])
+        .filter(d => d.videoUrl && d.title)
+        .map(d => ({
+            lesson: {
+                id: d.id,
+                courseId: course.id,
+                moduleId: '',
+                title: d.title,
+                type: 'video' as const,
+                order: 0,
+                durationMinutes: d.durationMinutes,
+                isFreePreview: true,
+                isMandatory: false,
+                videoUrl: d.videoUrl,
+                thumbnailUrl: d.thumbnailUrl,
+                status: 'published' as const
+            },
+            subject: d.subject || course.examCategory
+        }));
+    const demoLessons = [...explicitDemos, ...curriculumDemos].slice(0, 6);
 
     return (
         <PageLayout>
@@ -269,12 +272,17 @@ const CourseDetailsPage = () => {
                             </div>
 
                             <div className="flex items-center gap-3 pt-2">
-                                <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center font-black text-white text-sm">
-                                    {course.instructor?.name?.charAt(0) || 'E'}
-                                </div>
+                                {course.instructor?.avatarUrl ? (
+                                    <img src={course.instructor.avatarUrl} alt="" className="w-12 h-12 rounded-full object-cover" />
+                                ) : (
+                                    <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center font-black text-white text-sm">
+                                        {course.instructor?.name?.charAt(0) || 'E'}
+                                    </div>
+                                )}
                                 <div>
                                     <p className="text-xs text-slate-400 font-medium">Educator & Faculty</p>
-                                    <p className="text-sm font-extrabold text-white">{course.instructor?.name || 'Examinant Faculty'}</p>
+                                    <p className="text-sm font-extrabold text-white">{course.instructor?.name || 'Examinantt Faculty'}</p>
+                                    {course.instructor?.title && <p className="text-xs text-slate-400">{course.instructor.title}</p>}
                                 </div>
                             </div>
                         </div>
@@ -351,14 +359,15 @@ const CourseDetailsPage = () => {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex overflow-x-auto scrollbar-hide space-x-2 sm:space-x-8 py-3">
                         {[
-                            { id: 'overview', label: 'Batch Features & Overview', icon: <Sparkles size={16} /> },
-                            { id: 'curriculum', label: `Syllabus & Lectures (${effectiveTotalLessons})`, icon: <BookOpen size={16} /> },
-                            { id: 'tests', label: 'Included Tests & Mocks', icon: <Target size={16} /> },
-                            { id: 'resources', label: 'Notes & Study Resources', icon: <FileText size={16} /> },
+                            { id: 'overview' as const, label: 'Overview', icon: <Sparkles size={16} /> },
+                            { id: 'teachers' as const, label: 'Meet Your Teachers', icon: <Award size={16} /> },
+                            { id: 'tests' as const, label: 'Included Test Series', icon: <Target size={16} /> },
+                            { id: 'resources' as const, label: 'Included Resources', icon: <FileText size={16} /> },
+                            { id: 'timetable' as const, label: 'Timetable', icon: <Clock size={16} /> },
                         ].map((tab) => (
                             <button
                                 key={tab.id}
-                                onClick={() => setActiveTab(tab.id as any)}
+                                onClick={() => setActiveTab(tab.id)}
                                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-extrabold text-sm whitespace-nowrap transition-all cursor-pointer ${activeTab === tab.id
                                         ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
                                         : 'text-slate-400 hover:text-white hover:bg-[#13244a]'
@@ -379,6 +388,33 @@ const CourseDetailsPage = () => {
                     {/* TAB 1: OVERVIEW & BATCH FEATURES */}
                     {activeTab === 'overview' && (
                         <div className="space-y-12 max-w-5xl">
+                            <section className="space-y-4">
+                                <div className="flex flex-wrap items-end justify-between gap-3">
+                                    <div>
+                                        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#38BDF8]">Examinantt Expert Team</p>
+                                        <h2 className="mt-1 text-2xl sm:text-3xl font-black text-white">Free Demo Classes</h2>
+                                    </div>
+                                    <button onClick={() => setActiveTab('curriculum')} className="text-sm font-bold text-blue-300 hover:text-white">View syllabus and lectures</button>
+                                </div>
+                                {demoLessons.length > 0 ? (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                        {demoLessons.map(({ lesson, subject }) => (
+                                            <button key={lesson.id} onClick={() => setPreviewLesson(lesson)} className="overflow-hidden rounded-2xl border border-[#23458A] bg-[#0B152B] text-left hover:border-cyan-400/60">
+                                                <div className="relative aspect-video bg-[#070D1E]">
+                                                    {lesson.thumbnailUrl || course.thumbnailUrl
+                                                        ? <img src={lesson.thumbnailUrl || course.thumbnailUrl} alt="" className="h-full w-full object-cover" />
+                                                        : <div className="h-full w-full bg-gradient-to-br from-blue-950 to-slate-900" />}
+                                                    <span className="absolute bottom-3 left-3 rounded-full bg-emerald-500 px-3 py-1 text-[10px] font-black uppercase text-slate-950">Free demo</span>
+                                                </div>
+                                                <span className="block p-4"><span className="block text-[10px] font-black uppercase tracking-wider text-cyan-300">{subject}</span><span className="mt-1 block text-sm font-extrabold text-white">{lesson.title}</span></span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                ) : course.introVideoUrl ? (
+                                    <div className="max-w-3xl rounded-2xl overflow-hidden border border-[#17254E]"><VideoPlayer videoUrl={course.introVideoUrl} title={`${course.title} demo class`} /></div>
+                                ) : <p className="rounded-2xl border border-[#17254E] bg-[#0B152B] p-5 text-sm text-slate-400">Demo classes will be added by the Examinantt Expert Team.</p>}
+                            </section>
+
                             {/* What You Get in This Batch */}
                             <div className="space-y-6">
                                 <div>
@@ -553,7 +589,28 @@ const CourseDetailsPage = () => {
                         </div>
                     )}
 
-                    {/* TAB 3: INCLUDED TESTS & MOCKS */}
+                    {activeTab === 'teachers' && (
+                        <section className="max-w-5xl space-y-6">
+                            <div><p className="text-xs font-black uppercase tracking-widest text-[#38BDF8]">Faculty for this batch</p><h2 className="mt-1 text-3xl font-black text-white">Meet Your Teachers</h2></div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                {[course.instructor, ...(course.teachers || [])].filter((teacher, index, all) => teacher?.name && all.findIndex(item => item.name === teacher.name) === index).map((teacher, index) => (
+                                    <article key={`${teacher.name}-${index}`} className="flex gap-4 rounded-2xl border border-[#17254E] bg-[#0B152B] p-6">
+                                        {teacher.avatarUrl ? <img src={teacher.avatarUrl} alt="" className="h-16 w-16 rounded-2xl object-cover" /> : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-xl font-black text-white">{teacher.name.charAt(0)}</div>}
+                                        <div><h3 className="text-lg font-black text-white">{teacher.name}</h3><p className="text-sm font-bold text-cyan-300">{teacher.title || 'Examinantt Faculty'}</p>{teacher.bio && <p className="mt-2 text-sm leading-relaxed text-slate-400">{teacher.bio}</p>}</div>
+                                    </article>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+
+                    {activeTab === 'timetable' && (
+                        <section className="max-w-5xl space-y-5">
+                            <div><p className="text-xs font-black uppercase tracking-widest text-[#38BDF8]">Plan your week</p><h2 className="mt-1 text-3xl font-black text-white">Batch Timetable</h2></div>
+                            <BatchSchedule course={course} />
+                        </section>
+                    )}
+
+                    {/* INCLUDED TEST SERIES */}
                     {activeTab === 'tests' && (
                         <div className="space-y-6 max-w-4xl">
                             <div>
@@ -649,7 +706,7 @@ const CourseDetailsPage = () => {
                         </div>
                     )}
 
-                    {/* TAB 4: STUDY MATERIALS & NOTES */}
+                    {/* INCLUDED RESOURCES */}
                     {activeTab === 'resources' && (
                         <div className="space-y-6 max-w-4xl">
                             <div>

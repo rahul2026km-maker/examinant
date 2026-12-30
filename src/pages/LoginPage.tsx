@@ -253,7 +253,7 @@ const LoginPage = () => {
                         >
                             <Link to="/" className="inline-flex items-center gap-3 group">
                                 <div className="p-2 bg-white/10 backdrop-blur-md rounded-2xl shadow-xl border border-white/20 group-hover:bg-white/20 transition-all">
-                                    <img src={logo} alt="Examinantt" className="h-8 w-8 rounded-xl object-contain" />
+                                    <img src={logo} alt="Examinantt" className="h-8 w-8 rounded-full object-cover scale-105" />
                                 </div>
                                 <span className="text-3xl font-black text-white tracking-tight drop-shadow-md">
                                     Examinantt
