@@ -53,6 +53,12 @@ export const deleteTestSeries = async (seriesId: string): Promise<void> => {
     testSeriesCache = null;
 };
 
+// Synchronous cache lookup for instant navigation from catalog -> details page
+export const getCachedTestSeries = (seriesId: string): TestSeries | null => {
+    if (!testSeriesCache) return null;
+    return testSeriesCache.data.find(s => s.id === seriesId) || null;
+};
+
 // Get single test series
 export const getTestSeries = async (seriesId: string): Promise<TestSeries | null> => {
     const seriesRef = doc(db, TEST_SERIES_COLLECTION, seriesId);

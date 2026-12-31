@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
     CheckCircle,
@@ -30,40 +30,50 @@ interface PYQ {
 const PYQDetailsPage = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const location = useLocation();
     const { currentUser } = useAuth() || {};
+    const passedPyq = (location.state as { pyq?: PYQ } | null)?.pyq;
 
-    const [pyq, setPyq] = useState<PYQ | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const [pyq, setPyq] = useState<PYQ | null>(passedPyq && passedPyq.id === id ? passedPyq : null);
+    const [isLoading, setIsLoading] = useState(!(passedPyq && passedPyq.id === id));
     const [isEnrolling, setIsEnrolling] = useState(false);
     const [isOwned, setIsOwned] = useState(false);
 
     useEffect(() => {
-        const fetchPYQ = async () => {
-            if (!id) return;
-            try {
-                const pyqDoc = await getDoc(doc(db, 'pyqs', id));
+        if (!id) return;
+        let cancelled = false;
+
+        // Instant paint if navigated from /resources or /pyqs
+        if (passedPyq && passedPyq.id === id) {
+            setPyq(passedPyq);
+            setIsLoading(false);
+        }
+
+        // Refresh PYQ doc and check ownership in parallel (never sequentially)
+        getDoc(doc(db, 'pyqs', id))
+            .then((pyqDoc) => {
+                if (cancelled) return;
                 if (pyqDoc.exists()) {
-                    const data = { id: pyqDoc.id, ...pyqDoc.data() } as PYQ;
-                    setPyq(data);
-
-                    if (currentUser) {
-                        const purchasesRef = collection(db, 'users', currentUser.uid, 'purchases');
-                        const q = query(purchasesRef, where('itemId', '==', id));
-                        const snapshot = await getDocs(q);
-                        if (!snapshot.empty) {
-                            setIsOwned(true);
-                        }
-                    }
+                    setPyq({ id: pyqDoc.id, ...pyqDoc.data() } as PYQ);
                 }
-            } catch (error) {
-                console.error("Error fetching PYQ:", error);
-            } finally {
                 setIsLoading(false);
-            }
-        };
+            })
+            .catch((error) => {
+                console.error("Error fetching PYQ:", error);
+                if (!cancelled) setIsLoading(false);
+            });
 
-        fetchPYQ();
-    }, [id, currentUser]);
+        if (currentUser) {
+            const purchasesRef = collection(db, 'users', currentUser.uid, 'purchases');
+            getDocs(query(purchasesRef, where('itemId', '==', id)))
+                .then((snapshot) => {
+                    if (!cancelled && !snapshot.empty) setIsOwned(true);
+                })
+                .catch((error) => console.error("Error checking PYQ ownership:", error));
+        }
+
+        return () => { cancelled = true; };
+    }, [id, currentUser, passedPyq]);
 
     const handleEnroll = async () => {
         if (!currentUser) {

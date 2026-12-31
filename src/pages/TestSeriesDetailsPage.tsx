@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { payForItem } from '../services/paymentService';
 import { useAuth } from '../contexts/AuthContext';
-import { getTestSeries, getTestsBySeriesId } from '../services/testSeriesService';
+import { getCachedTestSeries, getTestSeries, getTestsBySeriesId } from '../services/testSeriesService';
 import { studentService } from '../services/studentService';
 import { db } from '../firebase';
 import { collection, query, where, getDocs, onSnapshot, orderBy } from 'firebase/firestore';
@@ -154,55 +154,77 @@ const TestSeriesDetailsPage = () => {
     }, []);
 
     useEffect(() => {
-        const fetchSeries = async () => {
-            if (!id) return;
-            try {
-                // Fetch Series Details
-                const data = await getTestSeries(id);
+        if (!id) return;
+        let cancelled = false;
+
+        // Instant paint from 5-min cache when navigating from / or /test-series
+        const cached = getCachedTestSeries(id);
+        if (cached) {
+            setSeries(cached);
+            setIsLoading(false);
+        } else {
+            setIsLoading(true);
+        }
+
+        // Load series doc (fresh), tests, and batches in parallel — never sequentially
+        getTestSeries(id)
+            .then(data => {
+                if (cancelled) return;
                 setSeries(data);
-
-                // Fetch Tests in the series
-                const testsData = await getTestsBySeriesId(id);
-                setTests(testsData || []);
-
-                // Check ownership if logged in
-                if (currentUser && data) {
-                    const purchasesRef = collection(db, 'users', currentUser.uid, 'purchases');
-                    const q = query(purchasesRef, where('seriesId', '==', id));
-                    const snapshot = await getDocs(q);
-                    const activePurchase = snapshot.docs.some(doc => {
-                        const purchase = doc.data();
-                        const inactive = ['refunded', 'cancelled', 'canceled', 'failed', 'pending', 'expired', 'inactive'];
-                        return !inactive.includes(String(purchase.status || '').toLowerCase())
-                            && !inactive.includes(String(purchase.paymentStatus || '').toLowerCase());
-                    });
-                    if (activePurchase) {
-                        setIsOwned(true);
-                    }
-                }
-
-                // A batch that includes this series also unlocks it
-                if (data) {
-                    try {
-                        const batches = await batchContentService.getBatchesWithTestSeries(id);
-                        setIncludedInBatches(batches);
-                        if (currentUser) {
-                            const access = await Promise.all(batches.map(b => entitlementService.hasCourseAccess(currentUser.uid, b, profileData)));
-                            if (access.some(a => a.hasAccess)) setIsOwned(true);
-                        }
-                    } catch (error) {
-                        console.error("Error checking batches for this series:", error);
-                    }
-                }
-            } catch (error) {
-                console.error("Error details:", error);
-            } finally {
                 setIsLoading(false);
-            }
-        };
+            })
+            .catch(error => {
+                console.error("Error loading test series:", error);
+                if (!cancelled) setIsLoading(false);
+            });
 
-        fetchSeries();
-    }, [id, currentUser]);
+        getTestsBySeriesId(id)
+            .then(testsData => {
+                if (!cancelled) setTests(testsData || []);
+            })
+            .catch(error => console.error("Error loading tests in series:", error));
+
+        batchContentService.getBatchesWithTestSeries(id)
+            .then(batches => {
+                if (!cancelled) setIncludedInBatches(batches);
+            })
+            .catch(error => console.error("Error checking batches for this series:", error));
+
+        return () => { cancelled = true; };
+    }, [id]);
+
+    // Check ownership & batch access independently so auth updates never stall the page
+    useEffect(() => {
+        if (!id || !currentUser) {
+            setIsOwned(false);
+            return;
+        }
+        let cancelled = false;
+
+        const purchasesRef = collection(db, 'users', currentUser.uid, 'purchases');
+        getDocs(query(purchasesRef, where('seriesId', '==', id)))
+            .then(snapshot => {
+                if (cancelled) return;
+                const inactive = ['refunded', 'cancelled', 'canceled', 'failed', 'pending', 'expired', 'inactive'];
+                const activePurchase = snapshot.docs.some(doc => {
+                    const purchase = doc.data();
+                    return !inactive.includes(String(purchase.status || '').toLowerCase())
+                        && !inactive.includes(String(purchase.paymentStatus || '').toLowerCase());
+                });
+                if (activePurchase) setIsOwned(true);
+            })
+            .catch(error => console.error("Error checking purchase status:", error));
+
+        if (includedInBatches.length > 0) {
+            Promise.all(includedInBatches.map(b => entitlementService.hasCourseAccess(currentUser.uid, b, profileData)))
+                .then(access => {
+                    if (!cancelled && access.some(a => a.hasAccess)) setIsOwned(true);
+                })
+                .catch(error => console.error("Error checking batch access:", error));
+        }
+
+        return () => { cancelled = true; };
+    }, [id, currentUser, includedInBatches, profileData]);
 
     useEffect(() => {
         if (currentUser) {
