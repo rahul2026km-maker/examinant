@@ -133,6 +133,10 @@ const FreeResourcesPage = () => {
                 };
             });
             setPyqItems(fetched);
+            setIsLoading(false);
+        }, (err) => {
+            console.error('Error loading PYQs:', err);
+            setIsLoading(false);
         });
 
         return () => {
@@ -211,7 +215,7 @@ const FreeResourcesPage = () => {
 
     const handleAction = async (resource: ResourceItem) => {
         if (resource.source === 'pyq') {
-            navigate(`/pyqs/${resource.id}`);
+            navigate(`/pyqs/${resource.id}`, { state: { pyq: resource } });
             return;
         }
         if (resource.isFree) {
@@ -262,7 +266,7 @@ const FreeResourcesPage = () => {
 
     return (
         <PageLayout>
-            <div className="bg-[#070D1E] py-6 sm:py-10 min-h-screen text-slate-100">
+            <div className="bg-[#070D1E] py-6 sm:py-10 min-h-screen text-slate-100 overflow-x-clip">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     {/* Selected Package Back Button & Header */}
                     {(selectedPackage || categoryParam) && (

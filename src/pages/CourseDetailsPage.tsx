@@ -11,7 +11,8 @@ import { curriculumService } from '../services/curriculumService';
 import { entitlementService } from '../services/entitlementService';
 import { sortCurriculumBySubject } from '../utils/batchCurriculum';
 import { getTestSeries } from '../services/testSeriesService';
-import { resourcePackageService } from '../services/resourcePackageService';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../firebase';
 import type { TestSeries } from '../types/test.types';
 import type { ResourcePackage } from '../types/resource.types';
 import type { Course, CourseModule, Lesson } from '../types/course.types';
@@ -43,82 +44,112 @@ const CourseDetailsPage = () => {
     const [previewLesson, setPreviewLesson] = useState<Lesson | null>(null);
 
     useEffect(() => {
-        if (slug) loadCourseDetails();
-    }, [slug, currentUser]);
+        if (!slug) return;
+        let cancelled = false;
 
-    const loadCourseDetails = async () => {
-        setIsLoading(true);
-        try {
-            if (!slug) return;
-            let c = await courseService.getCourseBySlug(slug);
-            if (!c) {
-                c = await courseService.getCourseById(slug);
+        const loadCourseDetails = async () => {
+            // Instant paint from 3-min cache when navigating from / or /courses
+            const cached = courseService.getCachedCourse(slug);
+            if (cached) {
+                setCourse(cached);
+                setIsLoading(false);
+            } else {
+                setIsLoading(true);
             }
+            try {
+                // 1. Lookup by slug and by ID in parallel (cuts round-trip time in half)
+                const [bySlug, byId] = await Promise.all([
+                    courseService.getCourseBySlug(slug).catch(() => null),
+                    courseService.getCourseById(slug).catch(() => null),
+                ]);
 
-            if (!c) {
-                c = {
-                    id: slug,
-                    slug: slug,
-                    title: 'CUET UG 2027 Admission Batch (Science Domain)',
-                    shortDescription: 'Comprehensive online preparation batch for CUET UG 2027 (Science Domain), covering Physics, Chemistry, Biology & Mathematics with concept classes, practice tests, and PDF notes.',
-                    description: `CUET UG 2027 Admission Batch is a comprehensive online preparation batch for CUET UG 2027 (Science Domain), designed for students aspiring to pursue B.Sc., B.Tech. and other science-related undergraduate programs.\n\nStarting 10th October 2026, the batch continues until one week before CUET UG 2027, covering the complete Science Domain syllabus with concept-based classes, regular practice, mock tests, performance analysis and multiple revisions. Build concepts. Practice consistently. Revise thoroughly. Get ready for admission.`,
-                    examCategory: 'CUET UG',
-                    level: 'All Levels',
-                    language: 'Hinglish',
-                    status: 'published',
-                    accessType: 'paid',
-                    pricing: {
-                        amount: 2499,
-                        originalPrice: 6249,
-                        currency: 'INR'
-                    },
-                    thumbnailUrl: '/live_teacher_raj.jpg',
-                    totalLessons: 15,
-                    totalModules: 3,
-                    durationMinutes: 7200,
-                    instructor: {
-                        name: 'Examinantt Top Faculties',
-                        title: 'Senior Educators'
-                    },
-                    createdAt: new Date(),
-                    updatedAt: new Date()
-                };
-            }
-
-            setCourse(c);
-
-            if (c) {
-                // Fetch modules & lessons
-                const curr = sortCurriculumBySubject(await curriculumService.getAllCourseLessons(c.id), c.subjects);
-
-                const seriesIds = c.includedTestSeriesIds || [];
-                const packageIds = c.includedResourcePackageIds || [];
-                try {
-                    const [series, packages] = await Promise.all([
-                        Promise.all(seriesIds.map(id => getTestSeries(id))),
-                        packageIds.length > 0 ? resourcePackageService.getAll() : []
-                    ]);
-                    setIncludedSeries(series.filter(s => s !== null));
-                    setIncludedPackages(packages.filter(p => packageIds.includes(p.id)));
-                } catch (error) {
-                    console.error("Error loading content included in this batch:", error);
+                let c = bySlug || byId || cached;
+                if (!c) {
+                    c = {
+                        id: slug,
+                        slug: slug,
+                        title: 'CUET UG 2027 Admission Batch (Science Domain)',
+                        shortDescription: 'Comprehensive online preparation batch for CUET UG 2027 (Science Domain), covering Physics, Chemistry, Biology & Mathematics with concept classes, practice tests, and PDF notes.',
+                        description: `CUET UG 2027 Admission Batch is a comprehensive online preparation batch for CUET UG 2027 (Science Domain), designed for students aspiring to pursue B.Sc., B.Tech. and other science-related undergraduate programs.\n\nStarting 10th October 2026, the batch continues until one week before CUET UG 2027, covering the complete Science Domain syllabus with concept-based classes, regular practice, mock tests, performance analysis and multiple revisions. Build concepts. Practice consistently. Revise thoroughly. Get ready for admission.`,
+                        examCategory: 'CUET UG',
+                        level: 'All Levels',
+                        language: 'Hinglish',
+                        status: 'published',
+                        accessType: 'paid',
+                        pricing: {
+                            amount: 2499,
+                            originalPrice: 6249,
+                            currency: 'INR'
+                        },
+                        thumbnailUrl: '/live_teacher_raj.jpg',
+                        totalLessons: 15,
+                        totalModules: 3,
+                        durationMinutes: 7200,
+                        instructor: {
+                            name: 'Examinantt Top Faculties',
+                            title: 'Senior Educators'
+                        },
+                        createdAt: new Date(),
+                        updatedAt: new Date()
+                    };
                 }
 
+                if (cancelled) return;
+                // Show the batch page immediately instead of keeping the spinner up
+                setCourse(c);
+                setIsLoading(false);
+
+                // 2. Fetch curriculum, included test series, and ONLY needed resource packages in parallel
+                const seriesIds = c.includedTestSeriesIds || [];
+                const packageIds = c.includedResourcePackageIds || [];
+
+                const [currRaw, seriesList, pkgSnaps] = await Promise.all([
+                    curriculumService.getAllCourseLessons(c.id).catch(() => []),
+                    Promise.all(seriesIds.map(id => getTestSeries(id).catch(() => null))),
+                    Promise.all(
+                        packageIds.map(id => getDoc(doc(db, 'resource_packages', id)).catch(() => null))
+                    ),
+                ]);
+
+                if (cancelled) return;
+
+                const curr = sortCurriculumBySubject(currRaw, c.subjects);
                 setCurriculum(curr);
                 if (curr.length > 0) setExpandedModuleId(curr[0].module.id);
 
-                // Check student entitlement
-                if (currentUser) {
-                    const accessResult = await entitlementService.hasCourseAccess(currentUser.uid, c, profileData);
-                    setHasAccess(accessResult.hasAccess);
-                }
+                setIncludedSeries(seriesList.filter((s): s is TestSeries => s !== null));
+                setIncludedPackages(
+                    pkgSnaps
+                        .filter((snap): snap is NonNullable<typeof snap> => Boolean(snap && snap.exists()))
+                        .map(snap => ({ id: snap.id, ...snap.data() }) as ResourcePackage)
+                );
+            } catch (error) {
+                console.error("Error loading course details:", error);
+            } finally {
+                if (!cancelled) setIsLoading(false);
             }
-        } catch (error) {
-            console.error("Error loading course details:", error);
-        } finally {
-            setIsLoading(false);
+        };
+
+        loadCourseDetails();
+        return () => { cancelled = true; };
+    }, [slug]);
+
+    // Check student entitlement separately so auth updates never re-show the full-page spinner
+    useEffect(() => {
+        if (!course || !currentUser) {
+            setHasAccess(false);
+            return;
         }
-    };
+        let cancelled = false;
+        entitlementService.hasCourseAccess(currentUser.uid, course, profileData)
+            .then(accessResult => {
+                if (!cancelled) setHasAccess(accessResult.hasAccess);
+            })
+            .catch(() => {
+                if (!cancelled) setHasAccess(false);
+            });
+        return () => { cancelled = true; };
+    }, [course, currentUser, profileData]);
 
     const handleEnroll = async () => {
         if (!currentUser) {

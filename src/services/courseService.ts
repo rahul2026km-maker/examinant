@@ -33,8 +33,13 @@ export const courseService = {
         searchTerm?: string;
     }): Promise<Course[]> => {
         try {
-            // Use cache if available and no specific filter
-            const hasSpecificFilters = filters?.examCategory || filters?.level || filters?.language || filters?.accessType || filters?.searchTerm;
+            // Use cache if available and no specific filter (treat 'All' as unfiltered)
+            const hasSpecificFilters =
+                (filters?.examCategory && filters.examCategory !== 'All') ||
+                (filters?.level && filters.level !== 'All') ||
+                (filters?.language && filters.language !== 'All') ||
+                (filters?.accessType && filters.accessType !== 'All') ||
+                Boolean(filters?.searchTerm && filters.searchTerm.trim() !== '');
             
             if (!hasSpecificFilters && publishedCoursesCache && (Date.now() - publishedCoursesCache.timestamp < CACHE_DURATION_MS)) {
                 return publishedCoursesCache.data;
@@ -111,6 +116,18 @@ export const courseService = {
             console.error("Error fetching admin courses:", error);
             throw error;
         }
+    },
+
+    /**
+     * Synchronous cache lookup for instant navigation from catalog -> batch details page
+     */
+    getCachedCourse: (slugOrId: string): Course | null => {
+        if (!publishedCoursesCache) return null;
+        return (
+            publishedCoursesCache.data.find(
+                c => c.slug === slugOrId || c.id === slugOrId
+            ) || null
+        );
     },
 
     /**
